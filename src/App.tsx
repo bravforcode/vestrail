@@ -19,6 +19,7 @@ import { MarketMakers } from './pages/MarketMakers';
 import { Alerts } from './pages/Alerts';
 import { Pricing } from './pages/Pricing';
 import { SignIn } from './pages/SignIn';
+import { Markets } from './pages/Markets';
 import { TokenDetail } from './pages/TokenDetail';
 import { NotFound } from './pages/NotFound';
 
@@ -42,6 +43,7 @@ export const App: React.FC = () => {
           <Route path="/alerts" element={<Alerts />} />
           <Route path="/pricing" element={<Pricing />} />
           <Route path="/auth/signin" element={<SignIn />} />
+          <Route path="markets" element={<Markets />} />
 
           {/* Token Detail and Sub-routes */}
           <Route path="/:token" element={<TokenDetail />} />
