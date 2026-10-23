@@ -1,0 +1,65 @@
+# Data sources and integration spec (Vestrail)
+
+Checked: 2026-10-24. Re-check the linked terms before any production change.
+
+## Rules that apply to every source
+
+- Keys stay server-side. Serverless functions in `api/` read them from `process.env`. Never expose a key through a `VITE_` variable.
+- Cache responses for at most 24 hours. CoinGecko's terms require a refresh at least every 24 hours. This project uses 1 hour.
+- No scraping. `tokenomist.ai` is not a data source.
+- A source that is missing, unkeyed, or rate-limited shows an explicit blocked or error state. It never falls back to invented numbers.
+- Show attribution where the data appears: "Powered by CoinGecko" on market data pages.
+
+## Source 1: CoinGecko (market data) — active
+
+| Item | Value |
+|---|---|
+| Terms | CoinGecko API Terms of Service, latest version 5 Sept 2025. Attribution: display "Powered by CoinGecko" prominently. Caching: refresh at least every 24 hours. |
+| Plan and limits | Demo plan, free with a key: 100 calls/min and 10,000 calls/month (`https://www.coingecko.com/en/api`, checked 2026-10-24). |
+| Base URL | `https://api.coingecko.com/api/v3` (keyless or with the demo header). |
+| Demo key header | `x-cg-demo-api-key: <COINGECKO_API_KEY>`, from env `COINGECKO_API_KEY`. Optional, but recommended. |
+| Endpoint used | `GET /coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=false` |
+| Response shape | Array of objects. Fields used: `id`, `symbol`, `name`, `market_cap_rank`, `current_price`, `market_cap`, `fully_diluted_valuation`, `total_volume`, `circulating_supply`, `total_supply`, `max_supply`, `price_change_percentage_24h`. Shape observed on a keyless call, 2026-10-24. |
+| Not provided by this endpoint | Category, unlock schedules, buyback data. These show as blocked or "not available". |
+| Proxy | `api/markets.ts`, a serverless function. It caches the response in memory and sets `Cache-Control: s-maxage=3600`. |
+
+## Source 2: DefiLlama (unlock and emission schedules) — blocked until keyed
+
+| Item | Value |
+|---|---|
+| Free tier | No unlock or emission endpoints. `https://api.llama.fi/emissions` returns 402 with "Upgrade to the paid API plan" (observed 2026-10-24). |
+| Paid endpoints | `GET https://pro-api.llama.fi/{API_KEY}/api/emissions` (list) and `GET https://pro-api.llama.fi/{API_KEY}/api/emission/{protocol}` (detail). Source: `https://api-docs.defillama.com/`, "Unlocks" section. |
+| Key | Env `DEFILLAMA_API_KEY`. Used only in `api/emissions.ts`. The key goes in the URL path, never in the query string or header. |
+| Response shape | Not yet verified against a live keyed response. Read the OpenAPI schema for `/api/emissions` and `/api/emission/{protocol}` before wiring the parser. |
+| Behaviour without key | `api/emissions.ts` returns HTTP 503 with `{ "status": "blocked", "missing": "DEFILLAMA_API_KEY" }`. The UI shows the blocked state on unlock and emission pages. |
+
+## Not integrated (no approved source)
+
+- Buyback data: no terms-compliant free source identified. Blocked.
+- Market maker rankings: no public source identified. Blocked.
+- Competitor analysis, updates feed, research articles: blocked.
+- Email and push alert delivery: no notification provider configured. Alerts are in-app only. Email and push show as blocked.
+
+## Sign-in (Supabase Auth over REST, no SDK)
+
+- Env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. The anon key is public by design.
+- Password sign-in: `POST {VITE_SUPABASE_URL}/auth/v1/token?grant_type=password` with headers `apikey` and `Content-Type: application/json`, body `{ email, password }`.
+- Sign-out: `POST {VITE_SUPABASE_URL}/auth/v1/logout` with `Authorization: Bearer <access_token>`.
+- Without these env vars, the sign-in page shows the blocked state and submits nothing.
+
+## Pricing and checkout (Stripe Checkout, no SDK)
+
+- Env (server only): `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`. Use test-mode keys (`sk_test_…`) until the owner approves live billing.
+- `api/checkout.ts` creates a Checkout Session with `POST https://api.stripe.com/v1/checkout/sessions`, mode `subscription`.
+- Without these env vars, it returns HTTP 503 `{ "status": "blocked" }`, and the pricing page shows the blocked state. No charge can happen without the keys.
+
+## Environment variables
+
+| Name | Where used | Required for |
+|---|---|---|
+| `COINGECKO_API_KEY` | `api/markets.ts` (server) | Recommended. Market data works without it on the keyless endpoint, with lower limits. |
+| `DEFILLAMA_API_KEY` | `api/emissions.ts` (server) | Unlock and emission pages |
+| `VITE_SUPABASE_URL` | client sign-in | Sign-in |
+| `VITE_SUPABASE_ANON_KEY` | client sign-in | Sign-in |
+| `STRIPE_SECRET_KEY` | `api/checkout.ts` (server) | Pricing checkout |
+| `STRIPE_PRICE_ID` | `api/checkout.ts` (server) | Pricing checkout |
