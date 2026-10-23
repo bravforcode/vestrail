@@ -8,6 +8,10 @@ export const Pricing: React.FC = () => {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [termsAgreed, setTermsAgreed] = useState(false);
   const [enterpriseMessage, setEnterpriseMessage] = useState(false);
+  const [checkoutNotice, setCheckoutNotice] = useState<{
+    type: 'status' | 'alert';
+    message: string;
+  } | null>(null);
 
   // Dynamic pricing based on billing cycle
   const prices = {
@@ -23,6 +27,45 @@ export const Pricing: React.FC = () => {
       setTimeout(() => setCopyStatus('idle'), 2500);
     } catch {
       setCopyStatus('failed');
+    }
+  };
+
+  const handleCheckout = async (plan: 'starter' | 'team') => {
+    setCheckoutNotice(null);
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ plan }),
+      });
+
+      if (res.status === 200) {
+        const data = await res.json().catch(() => null);
+        if (data && typeof data.url === 'string') {
+          window.location.assign(data.url);
+          return;
+        }
+      }
+
+      if (res.status === 503) {
+        setCheckoutNotice({
+          type: 'status',
+          message: 'Billing is not configured for this deployment. No charge was made.',
+        });
+        return;
+      }
+
+      setCheckoutNotice({
+        type: 'alert',
+        message: 'Checkout failed. No charge was made.',
+      });
+    } catch {
+      setCheckoutNotice({
+        type: 'alert',
+        message: 'Checkout failed. No charge was made.',
+      });
     }
   };
 
@@ -55,6 +98,31 @@ export const Pricing: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {checkoutNotice && (
+        <div
+          role={checkoutNotice.type}
+          style={{
+            padding: '12px 16px',
+            borderRadius: 6,
+            fontSize: 14,
+            textAlign: 'center',
+            backgroundColor:
+              checkoutNotice.type === 'status'
+                ? 'var(--surface-raised)'
+                : 'rgba(239, 68, 68, 0.15)',
+            border: `1px solid ${
+              checkoutNotice.type === 'status' ? 'var(--border)' : '#EF4444'
+            }`,
+            color:
+              checkoutNotice.type === 'status'
+                ? 'var(--text-secondary)'
+                : '#F87171',
+          }}
+        >
+          {checkoutNotice.message}
+        </div>
+      )}
 
       {/* Plan Cards Grid */}
       <div
@@ -99,7 +167,11 @@ export const Pricing: React.FC = () => {
               </div>
             </div>
           </div>
-          <Button variant="secondary" style={{ width: '100%' }}>
+          <Button
+            variant="secondary"
+            style={{ width: '100%' }}
+            onClick={() => handleCheckout('starter')}
+          >
             Select Starter Plan
           </Button>
         </div>
@@ -154,7 +226,11 @@ export const Pricing: React.FC = () => {
               </div>
             </div>
           </div>
-          <Button variant="primary" style={{ width: '100%' }}>
+          <Button
+            variant="primary"
+            style={{ width: '100%' }}
+            onClick={() => handleCheckout('team')}
+          >
             Start Team Access
           </Button>
         </div>

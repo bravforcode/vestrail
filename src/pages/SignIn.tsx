@@ -3,19 +3,68 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/common/Button';
 import { LogoMark } from '../components/common/Icons';
 
+declare global {
+  interface ImportMeta {
+    readonly env: Record<string, string | undefined>;
+  }
+}
+
 export const SignIn: React.FC = () => {
-  const [email, setEmail] = useState('demo@vestrail.local');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSignIn = (e: React.FormEvent) => {
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  const isConfigured = Boolean(supabaseUrl?.trim() && supabaseAnonKey?.trim());
+
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      localStorage.setItem('ua.session', '1');
-    } catch {
-      // ignore
+    if (!isConfigured || !supabaseUrl || !supabaseAnonKey) {
+      return;
     }
-    navigate('/');
+
+    setErrorMessage(null);
+    setLoading(true);
+
+    const baseUrl = supabaseUrl.trim().replace(/\/+$/, '');
+    const endpoint = `${baseUrl}/auth/v1/token?grant_type=password`;
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          apikey: supabaseAnonKey.trim(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (res.status === 200) {
+        const data = await res.json().catch(() => null);
+        if (data && typeof data.access_token === 'string') {
+          try {
+            localStorage.setItem('ua.session', '1');
+          } catch {
+            // ignore
+          }
+          navigate('/');
+          return;
+        }
+      }
+
+      if (res.status === 400 || res.status === 401) {
+        setErrorMessage('Invalid email or password.');
+      } else {
+        setErrorMessage('Sign-in is unavailable right now.');
+      }
+    } catch {
+      setErrorMessage('Sign-in is unavailable right now.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -46,16 +95,52 @@ export const SignIn: React.FC = () => {
             Sign In to Vestrail
           </h1>
           <p className="text-secondary" style={{ fontSize: 13, marginTop: 4, margin: '4px 0 0 0' }}>
-            Simulation session sandbox authentication.
+            Enter your institutional credentials to access your account.
           </p>
         </div>
 
+        {!isConfigured && (
+          <div
+            role="status"
+            style={{
+              padding: '10px 12px',
+              borderRadius: 4,
+              fontSize: 13,
+              backgroundColor: 'var(--surface-raised)',
+              border: '1px solid var(--border)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            Sign-in is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable it.
+          </div>
+        )}
+
+        {errorMessage && (
+          <div
+            role="alert"
+            style={{
+              padding: '10px 12px',
+              borderRadius: 4,
+              fontSize: 13,
+              backgroundColor: 'rgba(239, 68, 68, 0.15)',
+              border: '1px solid #EF4444',
+              color: '#F87171',
+            }}
+          >
+            {errorMessage}
+          </div>
+        )}
+
         <form onSubmit={handleSignIn} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ display: 'block', fontSize: 13, marginBottom: 4, color: 'var(--text-secondary)' }}>
-              Institutional Email
+            <label
+              htmlFor="signin-email"
+              style={{ display: 'block', fontSize: 13, marginBottom: 4, color: 'var(--text-secondary)' }}
+            >
+              Email
             </label>
             <input
+              id="signin-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -65,10 +150,14 @@ export const SignIn: React.FC = () => {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: 13, marginBottom: 4, color: 'var(--text-secondary)' }}>
+            <label
+              htmlFor="signin-password"
+              style={{ display: 'block', fontSize: 13, marginBottom: 4, color: 'var(--text-secondary)' }}
+            >
               Password
             </label>
             <input
+              id="signin-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -77,13 +166,18 @@ export const SignIn: React.FC = () => {
             />
           </div>
 
-          <Button variant="primary" type="submit" style={{ width: '100%', marginTop: 8 }}>
-            Sign In (Activate Session)
+          <Button
+            variant="primary"
+            type="submit"
+            disabled={!isConfigured || loading}
+            style={{ width: '100%', marginTop: 8 }}
+          >
+            {loading ? 'Signing In...' : 'Sign In'}
           </Button>
         </form>
 
         <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-          Note: This is a client-side mock session. No credentials or data are sent to any external server.
+          Note: Sign-in authenticates against your configured Supabase authentication service.
         </div>
       </div>
     </div>
