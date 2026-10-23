@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, NavLink, Link, useLocation } from 'react-router-dom';
 import { getTokenBySlug, mockData } from '../data/mock';
 import { formatCurrency, formatNumber } from '../lib/formatters';
+import { loadWatchlist, toggleWatchlist } from '../lib/watchlist';
 import { LetterAvatar } from '../components/common/LetterAvatar';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
@@ -26,7 +27,21 @@ export const TokenDetail: React.FC = () => {
     return getTokenBySlug(tokenSlug);
   }, [tokenSlug]);
 
-  const [isWatched, setIsWatched] = useState(false);
+  const [isWatched, setIsWatched] = useState(() =>
+    tokenSlug ? loadWatchlist().includes(tokenSlug) : false
+  );
+
+  useEffect(() => {
+    if (tokenSlug) {
+      setIsWatched(loadWatchlist().includes(tokenSlug));
+    }
+  }, [tokenSlug]);
+
+  const handleToggleWatchlist = () => {
+    if (!tokenSlug) return;
+    const next = toggleWatchlist(tokenSlug);
+    setIsWatched(next.includes(tokenSlug));
+  };
 
   // States for sub-views
   // 1. Overview states
@@ -166,7 +181,7 @@ export const TokenDetail: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <Button
             variant="outline"
-            onClick={() => setIsWatched((prev) => !prev)}
+            onClick={handleToggleWatchlist}
             aria-pressed={isWatched}
           >
             <StarIcon size={14} filled={isWatched} />

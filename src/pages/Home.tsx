@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { mockData } from '../data/mock';
 import { formatCurrency } from '../lib/formatters';
 import { useUrlState } from '../lib/urlState';
+import { loadWatchlist } from '../lib/watchlist';
 import { LetterAvatar } from '../components/common/LetterAvatar';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
@@ -287,8 +288,13 @@ export const Home: React.FC = () => {
     let result = [...mockData.tokens];
 
     if (isWatchlistView) {
-      // In mock watchlist, take first 10 tokens as watched
-      result = result.slice(0, 10);
+      if (isLoggedIn) {
+        const watched = loadWatchlist();
+        result = result.filter((t) => watched.includes(t.slug));
+      } else {
+        // In mock watchlist, take first 10 tokens as watched
+        result = result.slice(0, 10);
+      }
     }
 
     if (q.trim()) {
@@ -338,7 +344,7 @@ export const Home: React.FC = () => {
     });
 
     return result;
-  }, [q, isWatchlistView, unlockType, minValue, sortKey, sortDirection]);
+  }, [q, isWatchlistView, isLoggedIn, unlockType, minValue, sortKey, sortDirection]);
 
   // Pagination calculation
   const totalItems = filteredTokens.length;

@@ -9,6 +9,7 @@ import { Pagination } from '../components/common/Pagination';
 import { formatAlertThreshold } from '../lib/alerts';
 import { BellIcon, CheckIcon } from '../components/common/Icons';
 import { formatCurrency } from '../lib/formatters';
+import { readJson, writeJson } from '../lib/storage';
 
 export const Alerts: React.FC = () => {
   const [urlState, setUrlState] = useUrlState({
@@ -22,13 +23,8 @@ export const Alerts: React.FC = () => {
   const { tab, page } = urlState;
 
   const [alerts, setAlerts] = useState<AlertItem[]>(() => {
-    try {
-      const stored = localStorage.getItem('ua.alerts');
-      if (stored) return JSON.parse(stored);
-    } catch {
-      // fallback
-    }
-    return mockData.alertsSeed;
+    const data = readJson<AlertItem[]>('ua.alerts', mockData.alertsSeed);
+    return Array.isArray(data) ? data : mockData.alertsSeed;
   });
 
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -37,15 +33,19 @@ export const Alerts: React.FC = () => {
   const [thresholdInput, setThresholdInput] = useState('');
   const [channel, setChannel] = useState<'email' | 'push'>('email');
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [storageErrorMsg, setStorageErrorMsg] = useState<string | null>(null);
 
-  // Sync to localStorage
+  // Sync to storage
   const saveAlerts = (updated: AlertItem[]) => {
-    setAlerts(updated);
-    try {
-      localStorage.setItem('ua.alerts', JSON.stringify(updated));
-    } catch {
-      // ignore
+    const ok = writeJson('ua.alerts', updated);
+    if (!ok) {
+      setStorageErrorMsg('Alert was not saved. Storage is unavailable in this browser.');
+      setSuccessMsg(null);
+      return false;
     }
+    setStorageErrorMsg(null);
+    setAlerts(updated);
+    return true;
   };
 
   const handleCreateAlert = (e: React.FormEvent) => {
@@ -72,7 +72,7 @@ export const Alerts: React.FC = () => {
       paused: false,
     };
 
-    saveAlerts([newAlert, ...alerts]);
+    if (!saveAlerts([newAlert, ...alerts])) return;
     setSuccessMsg(`Alert successfully configured for ${token.name} (${token.ticker}).`);
     setThresholdInput('');
     setShowCreateForm(false);
@@ -138,6 +138,7 @@ export const Alerts: React.FC = () => {
             onClick={() => {
               setShowCreateForm((prev) => !prev);
               setSuccessMsg(null);
+              setStorageErrorMsg(null);
             }}
           >
             <BellIcon size={14} />
@@ -163,6 +164,26 @@ export const Alerts: React.FC = () => {
           </button>
         ))}
       </div>
+
+      {/* Storage error message */}
+      {storageErrorMsg && (
+        <div
+          style={{
+            padding: '12px 16px',
+            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+            border: '1px solid #EF4444',
+            borderRadius: 4,
+            color: '#EF4444',
+            fontSize: 14,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}
+          role="status"
+        >
+          <span>{storageErrorMsg}</span>
+        </div>
+      )}
 
       {/* Confirmation message */}
       {successMsg && (

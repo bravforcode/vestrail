@@ -1,8 +1,10 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { NavLink, Link, useSearchParams } from 'react-router-dom';
 import { mockData, CATEGORIES } from '../data/mock';
 import { formatCurrency } from '../lib/formatters';
-import { useUrlState } from '../lib/urlState';
+import { useUrlState, parseUrlParam, parseNumericParam } from '../lib/urlState';
+import { readJson, writeJson } from '../lib/storage';
+import { loadWatchlist } from '../lib/watchlist';
 import { LetterAvatar } from '../components/common/LetterAvatar';
 import { Badge } from '../components/common/Badge';
 import { SegmentedControl } from '../components/common/SegmentedControl';
@@ -53,8 +55,58 @@ export const EmissionNavTabs: React.FC = () => {
   );
 };
 
+interface EmissionState extends Record<string, string | number> {
+  category: string;
+  watchlist: string;
+  'unlock-type': string;
+  'percentage-of-supply': string;
+  allocation: string;
+  q: string;
+  page: number;
+  'page-size': number;
+  'sort-key': string;
+  'sort-direction': string;
+}
+
+const DEFAULT_EMISSION_STATE: EmissionState = {
+  category: 'All',
+  watchlist: 'all',
+  'unlock-type': 'Total',
+  'percentage-of-supply': 'Circulating',
+  allocation: 'All',
+  q: '',
+  page: 1,
+  'page-size': 25,
+  'sort-key': 'day7Val',
+  'sort-direction': 'desc',
+};
+
+const DEFAULT_EMISSION_NUMERIC_KEYS = ['page', 'page-size'] as const;
+
+function parseRestoredEmissionState(raw: unknown): Partial<EmissionState> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (value !== undefined && value !== null) {
+      params.set(key, String(value));
+    }
+  }
+  const restored: Record<string, string | number> = {};
+  for (const key of Object.keys(DEFAULT_EMISSION_STATE)) {
+    if (params.has(key)) {
+      if ((DEFAULT_EMISSION_NUMERIC_KEYS as readonly string[]).includes(key)) {
+        restored[key] = parseNumericParam(params, key, DEFAULT_EMISSION_STATE[key] as number);
+      } else {
+        restored[key] = parseUrlParam(params, key, undefined, DEFAULT_EMISSION_STATE[key] as string);
+      }
+    }
+  }
+  return restored as Partial<EmissionState>;
+}
+
 export const EmissionScreener: React.FC = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [searchParams] = useSearchParams();
 
   useEffect(() => {
     try {
@@ -65,20 +117,44 @@ export const EmissionScreener: React.FC = () => {
   }, []);
 
   const [urlState, setUrlState] = useUrlState({
-    defaults: {
-      category: 'All',
-      watchlist: 'all',
-      'unlock-type': 'Total',
-      'percentage-of-supply': 'Circulating',
-      allocation: 'All',
-      q: '',
-      page: 1,
-      'page-size': 25,
-      'sort-key': 'day7Val',
-      'sort-direction': 'desc',
-    },
+    defaults: DEFAULT_EMISSION_STATE,
     numericKeys: ['page', 'page-size'],
   });
+
+  const restoredRef = useRef(false);
+  const isFirstRender = useRef(true);
+
+  // When the URL has no query parameters, restore the last state from 'ua.screener.emission'
+  useEffect(() => {
+    const hasQuery = Array.from(searchParams.keys()).length > 0;
+    if (!hasQuery && !restoredRef.current) {
+      restoredRef.current = true;
+      const raw = readJson<unknown>('ua.screener.emission', null);
+      const restored = parseRestoredEmissionState(raw);
+      if (restored && Object.keys(restored).length > 0) {
+        setUrlState(restored);
+      }
+    }
+  }, []);
+
+  // Save the state through writeJson each time it changes. Save only the keys the URL already uses.
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      const hasQuery = Array.from(searchParams.keys()).length > 0;
+      if (!hasQuery) {
+        const raw = readJson<unknown>('ua.screener.emission', null);
+        if (raw !== null) {
+          return;
+        }
+      }
+    }
+    const stateToSave: Record<string, string | number> = {};
+    for (const key of Object.keys(DEFAULT_EMISSION_STATE) as (keyof typeof DEFAULT_EMISSION_STATE)[]) {
+      stateToSave[key] = urlState[key];
+    }
+    writeJson('ua.screener.emission', stateToSave);
+  }, [urlState]);
 
   const {
     category,
@@ -100,7 +176,8 @@ export const EmissionScreener: React.FC = () => {
     let list = [...mockData.tokens];
 
     if (watchlist === 'watchlist' && isLoggedIn) {
-      list = list.slice(0, 10);
+      const watched = loadWatchlist();
+      list = list.filter((t) => watched.includes(t.slug));
     }
 
     if (category !== 'All') {
