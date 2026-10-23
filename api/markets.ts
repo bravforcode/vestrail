@@ -1,7 +1,7 @@
 import { normalizeMarkets, CG_ATTRIBUTION } from '../src/lib/marketData.js';
 
-// Vercel's Node runtime dispatches on named method exports; the default export stays for tests.
-export const GET = handler;
+// Web-standard (Request → Response) handler; the Node runtime ignores its return value.
+export const config = { runtime: 'edge' };
 
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'GET') {
