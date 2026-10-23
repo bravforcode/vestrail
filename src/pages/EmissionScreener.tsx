@@ -1,0 +1,490 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import { NavLink, Link } from 'react-router-dom';
+import { mockData, CATEGORIES } from '../data/mock';
+import { formatCurrency } from '../lib/formatters';
+import { useUrlState } from '../lib/urlState';
+import { LetterAvatar } from '../components/common/LetterAvatar';
+import { Badge } from '../components/common/Badge';
+import { SegmentedControl } from '../components/common/SegmentedControl';
+import { ChipRow } from '../components/common/ChipRow';
+import { Pagination } from '../components/common/Pagination';
+import { RowsPerPage } from '../components/common/RowsPerPage';
+import { CsvButton } from '../components/common/CsvButton';
+import { EmptyState } from '../components/common/EmptyState';
+import { SortableHeader } from '../components/common/SortableHeader';
+import {
+  SearchIcon,
+  StarIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+} from '../components/common/Icons';
+
+export const EmissionNavTabs: React.FC = () => {
+  return (
+    <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>
+      <NavLink
+        to="/emission/crypto-market"
+        className={({ isActive }) => `btn ${isActive ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+      >
+        Crypto market emission
+      </NavLink>
+      <NavLink
+        to="/emission/compare"
+        className={({ isActive }) => `btn ${isActive ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+      >
+        Compare emission
+      </NavLink>
+      <NavLink
+        to="/emission/inflation"
+        className={({ isActive }) => `btn ${isActive ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+      >
+        <span>Compare inflation</span>
+        <Badge variant="new">NEW</Badge>
+      </NavLink>
+      <NavLink
+        to="/emission/screener"
+        className={({ isActive }) => `btn ${isActive ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+      >
+        Emission screener
+      </NavLink>
+    </div>
+  );
+};
+
+export const EmissionScreener: React.FC = () => {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    try {
+      setIsLoggedIn(localStorage.getItem('ua.session') === '1');
+    } catch {
+      setIsLoggedIn(false);
+    }
+  }, []);
+
+  const [urlState, setUrlState] = useUrlState({
+    defaults: {
+      category: 'All',
+      watchlist: 'all',
+      'unlock-type': 'Total',
+      'percentage-of-supply': 'Circulating',
+      allocation: 'All',
+      q: '',
+      page: 1,
+      'page-size': 25,
+      'sort-key': 'day7Val',
+      'sort-direction': 'desc',
+    },
+    numericKeys: ['page', 'page-size'],
+  });
+
+  const {
+    category,
+    watchlist,
+    'unlock-type': unlockType,
+    'percentage-of-supply': percentageOfSupply,
+    allocation,
+    q,
+    page,
+    'page-size': pageSize,
+    'sort-key': sortKey,
+    'sort-direction': sortDirection,
+  } = urlState;
+
+  const chips = useMemo(() => ['All', ...CATEGORIES], []);
+
+  // Filter and sort
+  const filteredTokens = useMemo(() => {
+    let list = [...mockData.tokens];
+
+    if (watchlist === 'watchlist' && isLoggedIn) {
+      list = list.slice(0, 10);
+    }
+
+    if (category !== 'All') {
+      list = list.filter((t) => t.category.toLowerCase() === category.toLowerCase());
+    }
+
+    if (q.trim()) {
+      const cleanQ = q.trim().toLowerCase();
+      list = list.filter(
+        (t) =>
+          t.name.toLowerCase().includes(cleanQ) ||
+          t.ticker.toLowerCase().includes(cleanQ)
+      );
+    }
+
+    if (unlockType === 'Cliff') {
+      list = list.filter((t) => t.upcomingUnlock?.type === 'cliff');
+    } else if (unlockType === 'Linear') {
+      list = list.filter((t) => t.upcomingUnlock?.type === 'linear');
+    }
+
+    // Sort
+    list.sort((a, b) => {
+      let aVal = 0;
+      let bVal = 0;
+
+      switch (sortKey) {
+        case 'day1Val':
+          aVal = a.windows.day1.value;
+          bVal = b.windows.day1.value;
+          break;
+        case 'day1Pct':
+          aVal = a.windows.day1.percent;
+          bVal = b.windows.day1.percent;
+          break;
+        case 'day7Val':
+          aVal = a.windows.day7.value;
+          bVal = b.windows.day7.value;
+          break;
+        case 'day7Pct':
+          aVal = a.windows.day7.percent;
+          bVal = b.windows.day7.percent;
+          break;
+        case 'month1Val':
+          aVal = a.windows.month1.value;
+          bVal = b.windows.month1.value;
+          break;
+        case 'month1Pct':
+          aVal = a.windows.month1.percent;
+          bVal = b.windows.month1.percent;
+          break;
+        case 'month6Val':
+          aVal = a.windows.month6.value;
+          bVal = b.windows.month6.value;
+          break;
+        case 'month6Pct':
+          aVal = a.windows.month6.percent;
+          bVal = b.windows.month6.percent;
+          break;
+        case 'year1Val':
+          aVal = a.windows.year1.value;
+          bVal = b.windows.year1.value;
+          break;
+        case 'year1Pct':
+          aVal = a.windows.year1.percent;
+          bVal = b.windows.year1.percent;
+          break;
+        default:
+          aVal = a.windows.day7.value;
+          bVal = b.windows.day7.value;
+      }
+
+      if (sortDirection === 'asc') return aVal - bVal;
+      return bVal - aVal;
+    });
+
+    return list;
+  }, [watchlist, isLoggedIn, category, q, unlockType, sortKey, sortDirection]);
+
+  const totalItems = filteredTokens.length;
+  const totalPages = Math.ceil(totalItems / pageSize);
+  const paginatedTokens = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filteredTokens.slice(start, start + pageSize);
+  }, [filteredTokens, page, pageSize]);
+
+  const handleSort = (key: string) => {
+    if (sortKey === key) {
+      setUrlState({
+        'sort-direction': sortDirection === 'asc' ? 'desc' : 'asc',
+      });
+    } else {
+      setUrlState({
+        'sort-key': key,
+        'sort-direction': 'desc',
+      });
+    }
+  };
+
+  const getSortIcon = (key: string) => {
+    if (sortKey !== key) return <ArrowUpDownIcon size={12} className="sort-icon" />;
+    return sortDirection === 'asc' ? (
+      <ArrowUpIcon size={12} className="sort-icon" />
+    ) : (
+      <ArrowDownIcon size={12} className="sort-icon" />
+    );
+  };
+
+  // CSV Export
+  const csvHeaders = [
+    'Project',
+    'Ticker',
+    '+1D %',
+    '+1D Value',
+    '+7D %',
+    '+7D Value',
+    '+1M %',
+    '+1M Value',
+    '+6M %',
+    '+6M Value',
+    '+1Y %',
+    '+1Y Value',
+  ];
+
+  const csvRows = filteredTokens.map((t) => [
+    t.name,
+    t.ticker,
+    t.windows.day1.percent,
+    t.windows.day1.value,
+    t.windows.day7.percent,
+    t.windows.day7.value,
+    t.windows.month1.percent,
+    t.windows.month1.value,
+    t.windows.month6.percent,
+    t.windows.month6.value,
+    t.windows.year1.percent,
+    t.windows.year1.value,
+  ]);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      {/* Title block */}
+      <div>
+        <h1 className="h1">Emission Analysis</h1>
+        <p className="text-secondary" style={{ marginTop: 4, fontSize: 15, margin: '4px 0 0 0' }}>
+          Screen upcoming token emission tranches across multiple future time horizons.
+        </p>
+      </div>
+
+      {/* Tabs */}
+      <EmissionNavTabs />
+
+      {/* Watchlist & Category Chips */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <StarIcon size={16} filled={watchlist === 'watchlist'} />
+            <select
+              value={watchlist}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === 'watchlist' && !isLoggedIn) {
+                  setUrlState({ watchlist: 'watchlist' });
+                } else {
+                  setUrlState({ watchlist: val });
+                }
+              }}
+              style={{ padding: '6px 10px', fontSize: 13 }}
+              aria-label="Filter by watchlist"
+            >
+              <option value="all">All tokens</option>
+              <option value="watchlist">My watchlist</option>
+            </select>
+          </div>
+
+          <div style={{ flex: 1, minWidth: 260 }}>
+            <ChipRow
+              chips={chips}
+              selected={category}
+              onSelect={(cat) => setUrlState({ category: cat })}
+            />
+          </div>
+        </div>
+
+        {/* Watchlist prompt if logged out */}
+        {watchlist === 'watchlist' && !isLoggedIn && (
+          <div
+            style={{
+              padding: '10px 14px',
+              backgroundColor: 'var(--surface-raised)',
+              border: '1px solid var(--border)',
+              borderRadius: 4,
+              fontSize: 13,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <span className="text-secondary">
+              Sign in to sync and track your personalized token watchlist across all views.
+            </span>
+            <Link to="/auth/signin" className="btn btn-primary btn-sm">
+              Sign in
+            </Link>
+          </div>
+        )}
+
+        {/* Controls Bar: Segmented controls, Allocation select, Search, CSV */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            {/* Unlock Type */}
+            <SegmentedControl<'Total' | 'Cliff' | 'Linear'>
+              options={[
+                { label: 'Total', value: 'Total' },
+                { label: 'Cliff', value: 'Cliff' },
+                { label: 'Linear', value: 'Linear' },
+              ]}
+              value={unlockType as any}
+              onChange={(val) => setUrlState({ 'unlock-type': val })}
+              ariaLabel="Unlock type selection"
+            />
+
+            {/* Percentage of Supply */}
+            <SegmentedControl<'Circulating' | 'Unlocked' | 'Supply 2035'>
+              options={[
+                { label: 'Circulating', value: 'Circulating' },
+                { label: 'Unlocked', value: 'Unlocked' },
+                { label: 'Supply 2035', value: 'Supply 2035' },
+              ]}
+              value={percentageOfSupply as any}
+              onChange={(val) => setUrlState({ 'percentage-of-supply': val })}
+              ariaLabel="Percentage of supply calculation basis"
+            />
+
+            {/* Allocation Dropdown */}
+            <select
+              value={allocation}
+              onChange={(e) => setUrlState({ allocation: e.target.value })}
+              style={{ padding: '6px 10px', fontSize: 13 }}
+              aria-label="Filter supply by allocation"
+            >
+              <option value="All">All allocations</option>
+              <option value="Community">Community & Ecosystem</option>
+              <option value="Contributors">Core Contributors</option>
+              <option value="Treasury">Treasury Reserve</option>
+              <option value="Backers">Early Backers</option>
+              <option value="Liquidity">Public Liquidity</option>
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ position: 'relative' }}>
+              <SearchIcon size={14} className="header-search-icon" />
+              <input
+                type="search"
+                placeholder="Search project..."
+                value={q}
+                onChange={(e) => setUrlState({ q: e.target.value })}
+                style={{ paddingLeft: 32, height: 32, fontSize: 13, width: 180 }}
+                aria-label="Search emission tokens"
+              />
+            </div>
+            <CsvButton
+              filename="emission-screener"
+              headers={csvHeaders}
+              rows={csvRows}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Screener Table */}
+      <div className="table-wrapper">
+        {paginatedTokens.length === 0 ? (
+          <EmptyState
+            title="No tokens match the emission criteria"
+            description="Try changing the category or unlocking filter options."
+          />
+        ) : (
+          <table className="data-table" aria-label="Token Emission Screener Table">
+            <thead>
+              <tr>
+                <th scope="col" rowSpan={2} style={{ verticalAlign: 'bottom' }}>
+                  Project
+                </th>
+                <th scope="colgroup" colSpan={2} style={{ textAlign: 'center', borderBottom: '1px solid var(--border)' }}>
+                  +1 Day
+                </th>
+                <th scope="colgroup" colSpan={2} style={{ textAlign: 'center', borderBottom: '1px solid var(--border)' }}>
+                  +7 Days
+                </th>
+                <th scope="colgroup" colSpan={2} style={{ textAlign: 'center', borderBottom: '1px solid var(--border)' }}>
+                  +1 Month
+                </th>
+                <th scope="colgroup" colSpan={2} style={{ textAlign: 'center', borderBottom: '1px solid var(--border)' }}>
+                  +6 Months
+                </th>
+                <th scope="colgroup" colSpan={2} style={{ textAlign: 'center', borderBottom: '1px solid var(--border)' }}>
+                  +1 Year
+                </th>
+              </tr>
+              <tr>
+                {(
+                  [
+                    ['day1Pct', '%'],
+                    ['day1Val', 'Value'],
+                    ['day7Pct', '%'],
+                    ['day7Val', 'Value'],
+                    ['month1Pct', '%'],
+                    ['month1Val', 'Value'],
+                    ['month6Pct', '%'],
+                    ['month6Val', 'Value'],
+                    ['year1Pct', '%'],
+                    ['year1Val', 'Value'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <SortableHeader
+                    key={key}
+                    label={label}
+                    icon={getSortIcon(key)}
+                    active={sortKey === key}
+                    direction={sortDirection}
+                    onSort={() => handleSort(key)}
+                    className="num"
+                  />
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {paginatedTokens.map((t) => (
+                <tr key={t.slug}>
+                  <td>
+                    <Link
+                      to={`/${t.slug}`}
+                      style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text)' }}
+                    >
+                      <LetterAvatar ticker={t.ticker} color={t.avatarColor} size="sm" />
+                      <div>
+                        <div style={{ fontWeight: 600 }}>{t.name}</div>
+                        <span className="badge badge-tag" style={{ fontSize: 10 }}>
+                          {t.ticker}
+                        </span>
+                      </div>
+                    </Link>
+                  </td>
+                  <td className="num tabular-nums">{t.windows.day1.percent.toFixed(2)}%</td>
+                  <td className="num tabular-nums">{formatCurrency(t.windows.day1.value, true)}</td>
+                  <td className="num tabular-nums">{t.windows.day7.percent.toFixed(2)}%</td>
+                  <td className="num tabular-nums">{formatCurrency(t.windows.day7.value, true)}</td>
+                  <td className="num tabular-nums">{t.windows.month1.percent.toFixed(2)}%</td>
+                  <td className="num tabular-nums">{formatCurrency(t.windows.month1.value, true)}</td>
+                  <td className="num tabular-nums">{t.windows.month6.percent.toFixed(2)}%</td>
+                  <td className="num tabular-nums">{formatCurrency(t.windows.month6.value, true)}</td>
+                  <td className="num tabular-nums">{t.windows.year1.percent.toFixed(2)}%</td>
+                  <td className="num tabular-nums">{formatCurrency(t.windows.year1.value, true)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {/* Pagination */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <RowsPerPage
+          pageSize={pageSize}
+          onPageSizeChange={(newSize) => setUrlState({ 'page-size': newSize, page: 1 })}
+        />
+        <Pagination
+          currentPage={page}
+          totalPages={totalPages}
+          onPageChange={(newPage) => setUrlState({ page: newPage })}
+          totalItems={totalItems}
+          pageSize={pageSize}
+        />
+      </div>
+    </div>
+  );
+};

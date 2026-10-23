@@ -1,0 +1,435 @@
+import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { mockData, AlertItem } from '../data/mock';
+import { useUrlState } from '../lib/urlState';
+import { Button } from '../components/common/Button';
+import { LetterAvatar } from '../components/common/LetterAvatar';
+import { EmptyState } from '../components/common/EmptyState';
+import { Pagination } from '../components/common/Pagination';
+import { formatAlertThreshold } from '../lib/alerts';
+import { BellIcon, CheckIcon } from '../components/common/Icons';
+import { formatCurrency } from '../lib/formatters';
+
+export const Alerts: React.FC = () => {
+  const [urlState, setUrlState] = useUrlState({
+    defaults: {
+      tab: 'my-alerts',
+      page: 1,
+    },
+    numericKeys: ['page'],
+  });
+
+  const { tab, page } = urlState;
+
+  const [alerts, setAlerts] = useState<AlertItem[]>(() => {
+    try {
+      const stored = localStorage.getItem('ua.alerts');
+      if (stored) return JSON.parse(stored);
+    } catch {
+      // fallback
+    }
+    return mockData.alertsSeed;
+  });
+
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [selectedTokenSlug, setSelectedTokenSlug] = useState(mockData.tokens[0]?.slug || '');
+  const [alertType, setAlertType] = useState<AlertItem['type']>('unlock_7d');
+  const [thresholdInput, setThresholdInput] = useState('');
+  const [channel, setChannel] = useState<'email' | 'push'>('email');
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Sync to localStorage
+  const saveAlerts = (updated: AlertItem[]) => {
+    setAlerts(updated);
+    try {
+      localStorage.setItem('ua.alerts', JSON.stringify(updated));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCreateAlert = (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = mockData.tokens.find((t) => t.slug === selectedTokenSlug);
+    if (!token) return;
+
+    const defaultThreshold =
+      alertType === 'unlock_7d'
+        ? 'Cliff unlock occurring within 7 days'
+        : alertType === 'emission_threshold'
+        ? 'Next 7D Emission > 2.0% supply'
+        : '30D Buyback > $10,000,000';
+    const thresholdText = formatAlertThreshold(alertType, thresholdInput) ?? defaultThreshold;
+
+    const newAlert: AlertItem = {
+      id: `alert-${Date.now()}`,
+      tokenSlug: token.slug,
+      tokenTicker: token.ticker,
+      type: alertType,
+      threshold: thresholdText,
+      channel,
+      lastFired: 'Never',
+      paused: false,
+    };
+
+    saveAlerts([newAlert, ...alerts]);
+    setSuccessMsg(`Alert successfully configured for ${token.name} (${token.ticker}).`);
+    setThresholdInput('');
+    setShowCreateForm(false);
+  };
+
+  const togglePause = (id: string) => {
+    const updated = alerts.map((a) => (a.id === id ? { ...a, paused: !a.paused } : a));
+    saveAlerts(updated);
+  };
+
+  const deleteAlert = (id: string) => {
+    const updated = alerts.filter((a) => a.id !== id);
+    saveAlerts(updated);
+  };
+
+  // Pagination for 10 rows per page
+  const pageSize = 10;
+  const totalPages = Math.ceil(alerts.length / pageSize);
+  const paginatedAlerts = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return alerts.slice(start, start + pageSize);
+  }, [alerts, page]);
+
+  // Mock Alert Log
+  const alertLogs = [
+    {
+      id: 'log-1',
+      date: '2026-10-22 14:30 UTC',
+      token: 'Aetheris (AETH)',
+      event: 'Cliff unlock triggered: $12.4M released to Core Contributors',
+      status: 'Delivered (Mock)',
+    },
+    {
+      id: 'log-2',
+      date: '2026-10-18 09:15 UTC',
+      token: 'Luminae (LUMN)',
+      event: 'Scheduled buyback executed: $1.2M treasury acquisition',
+      status: 'Delivered (Mock)',
+    },
+    {
+      id: 'log-3',
+      date: '2026-10-12 18:00 UTC',
+      token: 'ChronoGrid (CHRN)',
+      event: 'Float expansion threshold reached: +2.1% circulating supply',
+      status: 'Delivered (Mock)',
+    },
+  ];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <h1 className="h1">Alerts & Notifications</h1>
+          <p className="text-secondary" style={{ marginTop: 4, fontSize: 15, margin: '4px 0 0 0' }}>
+            Set real-time triggers for token unlocks, large emission events, and treasury buybacks.
+          </p>
+        </div>
+
+        {tab === 'my-alerts' && (
+          <Button
+            variant="primary"
+            onClick={() => {
+              setShowCreateForm((prev) => !prev);
+              setSuccessMsg(null);
+            }}
+          >
+            <BellIcon size={14} />
+            {showCreateForm ? 'Cancel Form' : 'Create alert'}
+          </Button>
+        )}
+      </div>
+
+      {/* Tabs */}
+      <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>
+        {[
+          { id: 'watchlist', label: 'Watchlist' },
+          { id: 'my-alerts', label: 'My alerts' },
+          { id: 'alert-log', label: 'Alert log' },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={`btn ${tab === t.id ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+            onClick={() => setUrlState({ tab: t.id, page: 1 })}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Confirmation message */}
+      {successMsg && (
+        <div
+          style={{
+            padding: '12px 16px',
+            backgroundColor: 'rgba(52, 211, 153, 0.1)',
+            border: '1px solid #34D399',
+            borderRadius: 4,
+            color: '#34D399',
+            fontSize: 14,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}
+          role="status"
+        >
+          <CheckIcon size={16} />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {/* Inline Create Alert Form */}
+      {showCreateForm && (
+        <form
+          onSubmit={handleCreateAlert}
+          className="card"
+          style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+        >
+          <div className="card-header">
+            <span className="card-title">Configure New Token Alert</span>
+            <span className="text-muted" style={{ fontSize: 12 }}>Simulated delivery</span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, marginBottom: 4, color: 'var(--text-secondary)' }}>
+                Select Token
+              </label>
+              <select
+                value={selectedTokenSlug}
+                onChange={(e) => setSelectedTokenSlug(e.target.value)}
+                style={{ width: '100%' }}
+              >
+                {mockData.tokens.map((t) => (
+                  <option key={t.slug} value={t.slug}>
+                    {t.name} ({t.ticker})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: 13, marginBottom: 4, color: 'var(--text-secondary)' }}>
+                Alert Type
+              </label>
+              <select
+                value={alertType}
+                onChange={(e) => setAlertType(e.target.value as any)}
+                style={{ width: '100%' }}
+              >
+                <option value="unlock_7d">Unlock occurring in 7 days</option>
+                <option value="emission_threshold">Emission above threshold</option>
+                <option value="buyback_threshold">Buyback above threshold</option>
+              </select>
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: 13, marginBottom: 4, color: 'var(--text-secondary)' }}>
+                Threshold / Condition (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Next 7D > $5M or > 1.5% supply"
+                value={thresholdInput}
+                onChange={(e) => setThresholdInput(e.target.value)}
+                style={{ width: '100%' }}
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: 13, marginBottom: 4, color: 'var(--text-secondary)' }}>
+                Notification Channel
+              </label>
+              <select
+                value={channel}
+                onChange={(e) => setChannel(e.target.value as any)}
+                style={{ width: '100%' }}
+              >
+                <option value="email">Institutional Email</option>
+                <option value="push">Browser Push Notification</option>
+              </select>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
+            <Button variant="secondary" onClick={() => setShowCreateForm(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit">
+              Save Alert
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {/* Tab 1: My Alerts */}
+      {tab === 'my-alerts' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="table-wrapper">
+            {paginatedAlerts.length === 0 ? (
+              <EmptyState
+                title="No active alerts configured"
+                description="Click 'Create alert' above to configure automated threshold triggers for any protocol."
+              />
+            ) : (
+              <table className="data-table" aria-label="Configured Alerts Table">
+                <thead>
+                  <tr>
+                    <th scope="col">Protocol</th>
+                    <th scope="col">Alert Type</th>
+                    <th scope="col">Conditions</th>
+                    <th scope="col">Channel</th>
+                    <th scope="col">Last Fired</th>
+                    <th scope="col" style={{ textAlign: 'center' }}>Status</th>
+                    <th scope="col" style={{ textAlign: 'right' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedAlerts.map((a) => (
+                    <tr key={a.id}>
+                      <td style={{ fontWeight: 600 }}>
+                        <Link to={`/${a.tokenSlug}`} style={{ color: 'var(--text)' }}>
+                          {a.tokenTicker}
+                        </Link>
+                      </td>
+                      <td>
+                        <span className="badge badge-tag">
+                          {a.type === 'unlock_7d'
+                            ? '7D Unlock'
+                            : a.type === 'emission_threshold'
+                            ? 'Emission Peak'
+                            : 'Buyback Surge'}
+                        </span>
+                      </td>
+                      <td style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
+                        {a.threshold}
+                      </td>
+                      <td>
+                        <span style={{ textTransform: 'capitalize' }}>{a.channel}</span>
+                      </td>
+                      <td className="tabular-nums text-muted">{a.lastFired}</td>
+                      <td style={{ textAlign: 'center' }}>
+                        <span className={a.paused ? 'text-muted' : 'text-positive'}>
+                          {a.paused ? 'Paused' : 'Active'}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => togglePause(a.id)}
+                          >
+                            {a.paused ? 'Resume' : 'Pause'}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => deleteAlert(a.id)}
+                            aria-label={`Delete alert for ${a.tokenTicker}`}
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={(p) => setUrlState({ page: p })}
+            totalItems={alerts.length}
+            pageSize={pageSize}
+          />
+        </div>
+      )}
+
+      {/* Tab 2: Watchlist */}
+      {tab === 'watchlist' && (
+        <div className="table-wrapper">
+          <table className="data-table" aria-label="Watchlist Table">
+            <thead>
+              <tr>
+                <th scope="col">Watched Project</th>
+                <th scope="col" className="num">Price</th>
+                <th scope="col" className="num">24h Change</th>
+                <th scope="col" className="num">Market Cap</th>
+                <th scope="col" className="num">Next Unlock</th>
+                <th scope="col" className="num">Next 7D Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mockData.tokens.slice(0, 10).map((t) => (
+                <tr key={t.slug}>
+                  <td>
+                    <Link
+                      to={`/${t.slug}`}
+                      style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text)' }}
+                    >
+                      <LetterAvatar ticker={t.ticker} color={t.avatarColor} size="sm" />
+                      <div>
+                        <div style={{ fontWeight: 600 }}>{t.name}</div>
+                        <span className="badge badge-tag" style={{ fontSize: 10 }}>{t.ticker}</span>
+                      </div>
+                    </Link>
+                  </td>
+                  <td className="num tabular-nums price">${t.price.toFixed(2)}</td>
+                  <td className="num tabular-nums">
+                    <span className={t.change24h >= 0 ? 'text-positive' : 'text-negative'}>
+                      {t.change24h >= 0 ? '+' : ''}{t.change24h.toFixed(2)}%
+                    </span>
+                  </td>
+                  <td className="num tabular-nums">{formatCurrency(t.marketCap, true)}</td>
+                  <td className="num tabular-nums">
+                    {t.upcomingUnlock ? formatCurrency(t.upcomingUnlock.value) : '—'}
+                  </td>
+                  <td className="num tabular-nums">{formatCurrency(t.next7dEmission.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Tab 3: Alert Log */}
+      {tab === 'alert-log' && (
+        <div className="table-wrapper">
+          <table className="data-table" aria-label="Historical Alert Log Table">
+            <thead>
+              <tr>
+                <th scope="col">Timestamp</th>
+                <th scope="col">Protocol</th>
+                <th scope="col">Trigger Event Description</th>
+                <th scope="col" style={{ textAlign: 'right' }}>Delivery Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {alertLogs.map((log) => (
+                <tr key={log.id}>
+                  <td className="tabular-nums text-muted">{log.date}</td>
+                  <td style={{ fontWeight: 600 }}>{log.token}</td>
+                  <td style={{ color: 'var(--text-secondary)' }}>{log.event}</td>
+                  <td className="num text-positive">
+                    <span className="badge badge-tag">{log.status}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};

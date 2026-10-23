@@ -1,0 +1,348 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import { NavLink, Link } from 'react-router-dom';
+import { mockData } from '../data/mock';
+import { formatCurrency } from '../lib/formatters';
+import { useUrlState } from '../lib/urlState';
+import { LetterAvatar } from '../components/common/LetterAvatar';
+import { SegmentedControl } from '../components/common/SegmentedControl';
+import { Pagination } from '../components/common/Pagination';
+import { RowsPerPage } from '../components/common/RowsPerPage';
+import { CsvButton } from '../components/common/CsvButton';
+import { EmptyState } from '../components/common/EmptyState';
+import { SortableHeader } from '../components/common/SortableHeader';
+import {
+  SearchIcon,
+  StarIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+} from '../components/common/Icons';
+
+export const BuybackNavTabs: React.FC = () => {
+  return (
+    <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>
+      <NavLink
+        to="/buyback/compare"
+        className={({ isActive }) => `btn ${isActive ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+      >
+        Compare buyback
+      </NavLink>
+      <NavLink
+        to="/buyback/screener"
+        className={({ isActive }) => `btn ${isActive ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+      >
+        Buyback screener
+      </NavLink>
+    </div>
+  );
+};
+
+export const BuybackScreener: React.FC = () => {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    try {
+      setIsLoggedIn(localStorage.getItem('ua.session') === '1');
+    } catch {
+      setIsLoggedIn(false);
+    }
+  }, []);
+
+  const [urlState, setUrlState] = useUrlState({
+    defaults: {
+      view: 'all',
+      q: '',
+      page: 1,
+      'page-size': 25,
+      'sort-key': 'val7d',
+      'sort-direction': 'desc',
+    },
+    numericKeys: ['page', 'page-size'],
+  });
+
+  const {
+    view,
+    q,
+    page,
+    'page-size': pageSize,
+    'sort-key': sortKey,
+    'sort-direction': sortDirection,
+  } = urlState;
+
+  // Filter and sort
+  const filteredTokens = useMemo(() => {
+    let list = [...mockData.tokens];
+
+    if (view === 'watchlist' && isLoggedIn) {
+      list = list.slice(0, 10);
+    }
+
+    if (q.trim()) {
+      const clean = q.trim().toLowerCase();
+      list = list.filter(
+        (t) =>
+          t.name.toLowerCase().includes(clean) ||
+          t.ticker.toLowerCase().includes(clean)
+      );
+    }
+
+    // Sort
+    list.sort((a, b) => {
+      let aVal = 0;
+      let bVal = 0;
+      switch (sortKey) {
+        case 'val7d':
+          aVal = a.buyback.val7d;
+          bVal = b.buyback.val7d;
+          break;
+        case 'change7d':
+          aVal = a.buyback.change7d;
+          bVal = b.buyback.change7d;
+          break;
+        case 'val30d':
+          aVal = a.buyback.val30d;
+          bVal = b.buyback.val30d;
+          break;
+        case 'change30d':
+          aVal = a.buyback.change30d;
+          bVal = b.buyback.change30d;
+          break;
+        case 'pctReleased':
+          aVal = a.buyback.percentReleasedSupply;
+          bVal = b.buyback.percentReleasedSupply;
+          break;
+        case 'totalVal':
+          aVal = a.buyback.totalValue;
+          bVal = b.buyback.totalValue;
+          break;
+        default:
+          aVal = a.buyback.val7d;
+          bVal = b.buyback.val7d;
+      }
+
+      if (sortDirection === 'asc') return aVal - bVal;
+      return bVal - aVal;
+    });
+
+    return list;
+  }, [view, isLoggedIn, q, sortKey, sortDirection]);
+
+  const totalItems = filteredTokens.length;
+  const totalPages = Math.ceil(totalItems / pageSize);
+  const paginatedTokens = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filteredTokens.slice(start, start + pageSize);
+  }, [filteredTokens, page, pageSize]);
+
+  const handleSort = (key: string) => {
+    if (sortKey === key) {
+      setUrlState({
+        'sort-direction': sortDirection === 'asc' ? 'desc' : 'asc',
+      });
+    } else {
+      setUrlState({
+        'sort-key': key,
+        'sort-direction': 'desc',
+      });
+    }
+  };
+
+  const getSortIcon = (key: string) => {
+    if (sortKey !== key) return <ArrowUpDownIcon size={12} className="sort-icon" />;
+    return sortDirection === 'asc' ? (
+      <ArrowUpIcon size={12} className="sort-icon" />
+    ) : (
+      <ArrowDownIcon size={12} className="sort-icon" />
+    );
+  };
+
+  // CSV Export
+  const csvHeaders = [
+    'Token',
+    'Ticker',
+    '7D Value (USD)',
+    '7D Change (%)',
+    '30D Value (USD)',
+    '30D Change (%)',
+    '% of Released Supply',
+    'Total Buyback Value (USD)',
+    'Last Buyback Date',
+  ];
+
+  const csvRows = filteredTokens.map((t) => [
+    t.name,
+    t.ticker,
+    t.buyback.val7d,
+    t.buyback.change7d,
+    t.buyback.val30d,
+    t.buyback.change30d,
+    t.buyback.percentReleasedSupply,
+    t.buyback.totalValue,
+    t.buyback.lastBuyback,
+  ]);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      {/* Title block */}
+      <div>
+        <h1 className="h1">Token Buyback Analysis</h1>
+        <p className="text-secondary" style={{ marginTop: 4, fontSize: 15, margin: '4px 0 0 0' }}>
+          Screen protocol revenue repurchases, smart contract treasury acquisitions, and burn execution rates.
+        </p>
+      </div>
+
+      {/* Tabs */}
+      <BuybackNavTabs />
+
+      {/* Disclaimer */}
+      <div
+        style={{
+          padding: '10px 14px',
+          background: 'var(--surface-raised)',
+          border: '1px solid var(--border)',
+          borderRadius: 4,
+          fontSize: 13,
+          color: 'var(--text-secondary)',
+        }}
+      >
+        <span style={{ fontWeight: 600, color: 'var(--amber)' }}>Disclaimer: </span>
+        Mock data. Figures are illustrative and not for trading decisions.
+      </div>
+
+      {/* Controls Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 12,
+        }}
+      >
+        <SegmentedControl<'all' | 'watchlist'>
+          options={[
+            { label: 'All Projects', value: 'all' },
+            {
+              label: 'My Watchlist',
+              value: 'watchlist',
+              icon: <StarIcon size={14} filled={view === 'watchlist'} />,
+            },
+          ]}
+          value={view as any}
+          onChange={(val) => setUrlState({ view: val })}
+          ariaLabel="Filter buyback projects"
+        />
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ position: 'relative' }}>
+            <SearchIcon size={14} className="header-search-icon" />
+            <input
+              type="search"
+              placeholder="Search token..."
+              value={q}
+              onChange={(e) => setUrlState({ q: e.target.value })}
+              style={{ paddingLeft: 32, height: 32, fontSize: 13, width: 180 }}
+              aria-label="Search buyback tokens"
+            />
+          </div>
+          <CsvButton
+            filename="buyback-screener"
+            headers={csvHeaders}
+            rows={csvRows}
+          />
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="table-wrapper">
+        {paginatedTokens.length === 0 ? (
+          <EmptyState
+            title="No buyback records found"
+            description="Try modifying search keywords or clearing active filters."
+          />
+        ) : (
+          <table className="data-table" aria-label="Buyback Screener Table">
+            <thead>
+              <tr>
+                <th scope="col">Token</th>
+                {(
+                  [
+                    ['val7d', '7D Value'],
+                    ['change7d', '7D % Change'],
+                    ['val30d', '30D Value'],
+                    ['change30d', '30D % Change'],
+                    ['pctReleased', '% of Released Supply'],
+                    ['totalVal', 'Total Buyback Value'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <SortableHeader
+                    key={key}
+                    label={label}
+                    icon={getSortIcon(key)}
+                    active={sortKey === key}
+                    direction={sortDirection}
+                    onSort={() => handleSort(key)}
+                    className="num"
+                  />
+                ))}
+                <th scope="col" style={{ textAlign: 'right' }}>
+                  Last Buyback
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {paginatedTokens.map((t) => (
+                <tr key={t.slug}>
+                  <td>
+                    <Link
+                      to={`/${t.slug}`}
+                      style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text)' }}
+                    >
+                      <LetterAvatar ticker={t.ticker} color={t.avatarColor} size="sm" />
+                      <div>
+                        <div style={{ fontWeight: 600 }}>{t.name}</div>
+                        <span className="badge badge-tag" style={{ fontSize: 10 }}>{t.ticker}</span>
+                      </div>
+                    </Link>
+                  </td>
+                  <td className="num tabular-nums">{formatCurrency(t.buyback.val7d)}</td>
+                  <td className="num tabular-nums">
+                    <span className={t.buyback.change7d >= 0 ? 'text-positive' : 'text-negative'}>
+                      {t.buyback.change7d >= 0 ? '+' : ''}
+                      {t.buyback.change7d.toFixed(2)}%
+                    </span>
+                  </td>
+                  <td className="num tabular-nums">{formatCurrency(t.buyback.val30d)}</td>
+                  <td className="num tabular-nums">
+                    <span className={t.buyback.change30d >= 0 ? 'text-positive' : 'text-negative'}>
+                      {t.buyback.change30d >= 0 ? '+' : ''}
+                      {t.buyback.change30d.toFixed(2)}%
+                    </span>
+                  </td>
+                  <td className="num tabular-nums">{t.buyback.percentReleasedSupply.toFixed(2)}%</td>
+                  <td className="num tabular-nums">{formatCurrency(t.buyback.totalValue, true)}</td>
+                  <td className="num tabular-nums text-muted">{t.buyback.lastBuyback}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {/* Pagination */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <RowsPerPage
+          pageSize={pageSize}
+          onPageSizeChange={(newSize) => setUrlState({ 'page-size': newSize, page: 1 })}
+        />
+        <Pagination
+          currentPage={page}
+          totalPages={totalPages}
+          onPageChange={(newPage) => setUrlState({ page: newPage })}
+          totalItems={totalItems}
+          pageSize={pageSize}
+        />
+      </div>
+    </div>
+  );
+};

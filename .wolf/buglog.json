@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "bugs": [
+    {
+      "id": "bug-001",
+      "timestamp": "2026-10-23T14:48:46.259Z",
+      "error_message": "Wrong reference: value should be days",
+      "file": "src/data/mock.ts",
+      "root_cause": "Used \"value\" instead of \"days\"",
+      "fix": "Changed value → days",
+      "tags": [
+        "auto-detected",
+        "wrong-reference",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T14:48:46.259Z"
+    },
+    {
+      "id": "bug-002",
+      "timestamp": "2026-10-23T14:48:55.373Z",
+      "error_message": "Type error",
+      "file": "src/pages/Home.tsx",
+      "root_cause": "Missing or incorrect type annotation",
+      "fix": "Added type assertion/annotation",
+      "tags": [
+        "auto-detected",
+        "type-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T14:48:55.373Z"
+    },
+    {
+      "id": "bug-003",
+      "timestamp": "2026-10-23T14:49:01.148Z",
+      "error_message": "Significant refactor of ",
+      "file": "src/pages/Home.tsx",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 5→9 lines (2 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T14:49:01.148Z"
+    },
+    {
+      "id": "bug-004",
+      "timestamp": "2026-10-23T14:49:06.649Z",
+      "error_message": "Incorrect value in code",
+      "file": "src/pages/Home.tsx",
+      "root_cause": "Had \"/emission/screener?unlock-type=linear\"",
+      "fix": "Changed to \"/emission/screener?unlock-type=Linear\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T14:49:06.649Z"
+    },
+    {
+      "id": "bug-005",
+      "timestamp": "2026-10-23T15:10:00.000Z",
+      "error_message": "Home 'Cliff unlocks' Next 7D / Next 30D buttons changed styling only; list did not change",
+      "file": "src/pages/Home.tsx",
+      "root_cause": "cardCliffTab state was not used by cliffTokensCard (useMemo with [] deps, no time filter). Mock upcomingUnlock had only a countdown string, no numeric day count.",
+      "fix": "Added days to upcomingUnlock (src/data/mock.ts). cliffTokensCard now filters type cliff and days <= cardCliffWindowDays (7 or 30), with deps [cardCliffWindowDays]. Test: src/test/home.test.tsx.",
+      "tags": [
+        "home",
+        "filter",
+        "mock-data",
+        "state"
+      ],
+      "related_bugs": [
+        "bug-004"
+      ],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T15:10:00.000Z"
+    },
+    {
+      "id": "bug-006",
+      "timestamp": "2026-10-23T16:15:05.560Z",
+      "error_message": "Type error",
+      "file": "src/pages/Home.tsx",
+      "root_cause": "Missing or incorrect type annotation",
+      "fix": "Added type assertion/annotation",
+      "tags": [
+        "auto-detected",
+        "type-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T16:15:05.560Z"
+    },
+    {
+      "id": "bug-007",
+      "timestamp": "2026-10-23T17:12:50.000Z",
+      "error_message": "Sortable table headers are not keyboard-operable (sort control is an onClick on th; no focusable element)",
+      "file": "src/pages/Home.tsx, src/pages/EmissionScreener.tsx, src/pages/BuybackScreener.tsx",
+      "root_cause": "Sort handlers were attached to th elements. A th cannot receive focus or activate from the keyboard.",
+      "fix": "Added src/components/common/SortableHeader.tsx: a native button inside the th, with aria-sort kept on the th. Added .sort-button and focus-visible styles in src/styles/components.css. Used on all three screeners. Test: src/test/sortable-headers.test.tsx.",
+      "tags": [
+        "a11y",
+        "keyboard",
+        "table",
+        "sort"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T17:12:50.000Z"
+    },
+    {
+      "id": "bug-008",
+      "timestamp": "2026-10-23T17:12:50.000Z",
+      "error_message": "Default filter value written to URL (category=All appears on load and after reset)",
+      "file": "src/lib/urlState.ts",
+      "root_cause": "setUrlState passed every update to computeUpdatedParams, including values equal to their defaults.",
+      "fix": "Added exported omitDefaults(updates, defaults). setUrlState maps default-equal values to null before computeUpdatedParams, which removes those params. Tests: src/test/urlState.test.ts.",
+      "tags": [
+        "url-state",
+        "defaults",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T17:12:50.000Z"
+    },
+    {
+      "id": "bug-009",
+      "timestamp": "2026-10-23T17:12:50.000Z",
+      "error_message": "Alert threshold saved as a bare amount (e.g. \"5M\") with no metric name",
+      "file": "src/lib/alerts.ts, src/pages/Alerts.tsx",
+      "root_cause": "handleCreateAlert stored the raw threshold text without naming the metric.",
+      "fix": "Added formatAlertThreshold in src/lib/alerts.ts, which turns bare amounts into the seeded alert phrasing and keeps other input as typed. Alerts.tsx falls back to the per-type default when input is blank. Test: src/test/alert-threshold.test.ts.",
+      "tags": [
+        "alerts",
+        "label",
+        "ts",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T17:12:50.000Z"
+    },
+    {
+      "id": "bug-010",
+      "timestamp": "2026-10-23T17:12:50.000Z",
+      "error_message": "Copy Voucher gives no feedback when the clipboard write fails",
+      "file": "src/pages/Pricing.tsx",
+      "root_cause": "handleCopyCode had no failure path. A rejected writeText or a missing navigator.clipboard was ignored.",
+      "fix": "copyStatus is idle | copied | failed. Failure shows a role=alert message asking the user to copy DEMO-CODE by hand. Test: src/test/pricing.test.tsx.",
+      "tags": [
+        "clipboard",
+        "error-handling",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T17:12:50.000Z"
+    },
+    {
+      "id": "bug-011",
+      "timestamp": "2026-10-23T17:24:41.000Z",
+      "error_message": "Logged-out Home footer reads \"1 – 25 of 60\" while only 5 rows and the sign-in gate are visible",
+      "file": "src/components/common/Pagination.tsx, src/pages/Home.tsx",
+      "root_cause": "Pagination computed the range from page size alone. The logged-out gate hides rows 6 onward, but the footer ignored the gate.",
+      "fix": "Added optional visibleLimit prop to Pagination that caps the range end. Home passes LOGGED_OUT_ROW_LIMIT (5) when logged out, and the gate uses the same constant. User chose the visible-range option. Test: src/test/home.test.tsx (Home logged-out table footer).",
+      "tags": [
+        "pagination",
+        "gate",
+        "home",
+        "tsx"
+      ],
+      "related_bugs": [
+        "bug-007"
+      ],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T17:24:41.000Z"
+    }
+  ]
+}

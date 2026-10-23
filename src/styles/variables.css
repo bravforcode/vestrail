@@ -1,0 +1,99 @@
+:root {
+  --bg-page: #110D0F;
+  --surface: #1C1719;
+  --surface-raised: #292426;
+  --border: #443C3F;
+  --text: #FFFFFF;
+  --text-heading: #FDFCFC;
+  --text-secondary: #D7D0D3;
+  --text-muted: #A99DA4;
+  --accent: #ED5A8F;
+  --accent-bright: #FF69A0;
+  --accent-tint: rgba(240, 68, 131, 0.13);
+  --promo-bg: #310213;
+  --link: #71BBFF;
+  --amber: #FFCD6B;
+  --coral: #FF6955;
+  --yellow: #FFE459;
+
+  --font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --transition-speed: 0.15s;
+}
+
+/* Typography tokens */
+h1, .h1 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: var(--text-heading);
+  margin: 0;
+}
+
+h2, .h2 {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--text-heading);
+  margin: 0;
+}
+
+h3, .h3 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--text-heading);
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--text);
+  background-color: var(--bg-page);
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Tabular nums for all numeric cells & data */
+.tabular-nums, td.num, th.num, .metric-value, .price, .percent {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Text selection and caret */
+::selection {
+  background-color: var(--accent);
+  color: #FFFFFF;
+}
+
+input, textarea {
+  caret-color: var(--accent);
+}
+
+/* Focus ring: 2px --accent outline, 2px offset */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Scrollbars styled from palette */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--surface);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
