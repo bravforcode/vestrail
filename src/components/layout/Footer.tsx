@@ -30,7 +30,7 @@ export const Footer: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <LogoMark size={24} />
               <span style={{ fontWeight: 700, fontSize: 16, color: 'var(--text-heading)' }}>
-                Unlock Atlas
+                Vestrail
               </span>
             </div>
             <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0, lineHeight: '20px' }}>
@@ -98,7 +98,7 @@ export const Footer: React.FC = () => {
             <div>
               <div className="footer-col-title">Company</div>
               <ul className="footer-col-links">
-                <li><a href="#">About Unlock Atlas</a></li>
+                <li><a href="#">About Vestrail</a></li>
                 <li><a href="#">Methodology & Sources</a></li>
                 <li><a href="#">Terms of Service</a></li>
                 <li><a href="#">Privacy Protocol</a></li>
@@ -118,7 +118,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="footer-bottom">
-          <span>&copy; {new Date().getFullYear()} Unlock Atlas. All rights reserved. Mock data for demonstrative purposes.</span>
+          <span>&copy; {new Date().getFullYear()} Vestrail. All rights reserved. Mock data for demonstrative purposes.</span>
           <span>Designed for institutional scanning & dense analytics.</span>
         </div>
       </div>

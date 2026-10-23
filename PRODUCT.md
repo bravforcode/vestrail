@@ -4,7 +4,7 @@ Status: inferred from the session brief and pane observations. Not a user interv
 
 ## Product
 
-A supply-side tokenomics dashboard: token unlock schedules, emission screeners, buyback screeners, and per-token vesting pages. Placeholder brand: **Unlock Atlas** (ASSUMED, rename freely). No logo, trademark, or copy from the reference site is used.
+A supply-side tokenomics dashboard: token unlock schedules, emission screeners, buyback screeners, and per-token vesting pages. Placeholder brand: **Vestrail** (ASSUMED, rename freely). No logo, trademark, or copy from the reference site is used.
 
 ## Users
 

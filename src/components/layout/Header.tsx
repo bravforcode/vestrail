@@ -72,9 +72,9 @@ export const Header: React.FC = () => {
     <header className="app-header">
       <div className="header-inner">
         <div className="header-left">
-          <Link to="/" className="header-logo" aria-label="Unlock Atlas Home">
+          <Link to="/" className="header-logo" aria-label="Vestrail Home">
             <LogoMark size={28} />
-            <span>Unlock Atlas</span>
+            <span>Vestrail</span>
           </Link>
           {isDataPage && <MockBadge />}
         </div>

@@ -1,8 +1,8 @@
-# Unlock Atlas
+# Vestrail
 
-**Unlock Atlas** is a supply-side tokenomics front-end dashboard tracking token unlock schedules, emission projections, protocol buybacks, and secondary float dynamics.
+**Vestrail** is a supply-side tokenomics front-end dashboard tracking token unlock schedules, emission projections, protocol buybacks, and secondary float dynamics.
 
-> **Disclaimer:** The name "Unlock Atlas" is an invented placeholder brand. All protocol names, tickers, figures, market maker rankings, and analytics displayed in this application are **100% deterministic mock data** generated client-side with a seeded PRNG. This project is not affiliated with, endorsed by, or connected to any real crypto protocol or commercial intelligence platform.
+> **Disclaimer:** The name "Vestrail" is an invented placeholder brand. All protocol names, tickers, figures, market maker rankings, and analytics displayed in this application are **100% deterministic mock data** generated client-side with a seeded PRNG. This project is not affiliated with, endorsed by, or connected to any real crypto protocol or commercial intelligence platform.
 
 ---
 

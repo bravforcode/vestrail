@@ -104,7 +104,7 @@ describe('Route Navigation', () => {
         <App />
       </MemoryRouter>
     );
-    expect(screen.getByRole('heading', { name: /sign in to unlock atlas/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /sign in to vestrail/i })).toBeInTheDocument();
   });
 
   it('renders Token Detail Overview for a valid token slug like "/aetheris"', () => {

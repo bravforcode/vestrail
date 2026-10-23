@@ -4,7 +4,7 @@ import { Button } from '../components/common/Button';
 import { LogoMark } from '../components/common/Icons';
 
 export const SignIn: React.FC = () => {
-  const [email, setEmail] = useState('demo@unlockatlas.local');
+  const [email, setEmail] = useState('demo@vestrail.local');
   const [password, setPassword] = useState('password123');
   const navigate = useNavigate();
 
@@ -43,7 +43,7 @@ export const SignIn: React.FC = () => {
             <LogoMark size={36} />
           </div>
           <h1 className="h1" style={{ fontSize: 20 }}>
-            Sign In to Unlock Atlas
+            Sign In to Vestrail
           </h1>
           <p className="text-secondary" style={{ fontSize: 13, marginTop: 4, margin: '4px 0 0 0' }}>
             Simulation session sandbox authentication.

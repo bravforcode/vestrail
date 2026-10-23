@@ -405,19 +405,19 @@ export function generateMockDataset(seed = 133742) {
       researchArticles: [
         {
           title: `Supply Schedule Dynamics and Liquidity Profiling for ${item.name}`,
-          author: 'Atlas Research Desk',
+          author: 'Vestrail Research Desk',
           date: '2026-10-12',
           readTime: '6 min read',
         },
         {
           title: `Vesting Acceleration Assessment & Float Expansion Notes`,
-          author: 'Atlas Quantitative Team',
+          author: 'Vestrail Quantitative Team',
           date: '2026-09-28',
           readTime: '4 min read',
         },
         {
           title: `Cross-Ecosystem Market Maker Velocity Report`,
-          author: 'Atlas Analytics Lab',
+          author: 'Vestrail Analytics Lab',
           date: '2026-09-14',
           readTime: '8 min read',
         },
@@ -436,7 +436,7 @@ export function generateMockDataset(seed = 133742) {
           url: '#',
         },
         {
-          source: 'Atlas Wire',
+          source: 'Vestrail Wire',
           title: `Quarterly float expansion metrics updated across regional liquidity hubs`,
           date: '2026-08-30',
           url: '#',

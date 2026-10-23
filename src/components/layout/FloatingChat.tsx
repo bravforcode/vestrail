@@ -10,7 +10,7 @@ export const FloatingChat: React.FC = () => {
         <div className="floating-chat-panel" role="dialog" aria-label="Support Chat">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
             <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-heading)' }}>
-              Atlas Assistant
+              Vestrail Assistant
             </span>
             <button
               type="button"
