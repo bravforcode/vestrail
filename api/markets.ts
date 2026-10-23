@@ -1,4 +1,7 @@
-import { normalizeMarkets, CG_ATTRIBUTION } from '../src/lib/marketData';
+import { normalizeMarkets, CG_ATTRIBUTION } from '../src/lib/marketData.js';
+
+// Vercel's Node runtime dispatches on named method exports; the default export stays for tests.
+export const GET = handler;
 
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'GET') {

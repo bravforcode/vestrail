@@ -1,3 +1,6 @@
+// Vercel's Node runtime dispatches on named method exports; the default export stays for tests.
+export const POST = handler;
+
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ status: 'error', reason: 'Method Not Allowed' }), {
