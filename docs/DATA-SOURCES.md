@@ -30,8 +30,8 @@ Checked: 2026-10-24. Re-check the linked terms before any production change.
 | Free tier | No unlock or emission endpoints. `https://api.llama.fi/emissions` returns 402 with "Upgrade to the paid API plan" (observed 2026-10-24). |
 | Paid endpoints | `GET https://pro-api.llama.fi/{API_KEY}/api/emissions` (list) and `GET https://pro-api.llama.fi/{API_KEY}/api/emission/{protocol}` (detail). Source: `https://api-docs.defillama.com/`, "Unlocks" section. |
 | Key | Env `DEFILLAMA_API_KEY`. Used only in `api/emissions.ts`. The key goes in the URL path, never in the query string or header. |
-| Response shape | Not yet verified against a live keyed response. Read the OpenAPI schema for `/api/emissions` and `/api/emission/{protocol}` before wiring the parser. |
-| Status | Not implemented yet. There is no `api/emissions.ts`, and the unlock and emission pages do not call DefiLlama. Until it exists, do not present unlock or emission figures as live data. |
+| Response shape | List fields from the Pro docs index (`https://api-docs.defillama.com/llms-pro.txt`, checked 2026-10-24): `token`, `name`, `gecko_id`, `protocolId`, `circSupply`, `maxSupply`, `totalLocked`, `mcap`, `unlocksPerDay`, plus `events` and `nextEvent`. `/api/emission/{protocol}` returns `{ body, lastModified }`, and the `body` schema is not documented there. Not yet verified against a keyed response. The parser maps only the list fields. |
+| Status | Route built: `api/emissions.ts` (list only). Without `DEFILLAMA_API_KEY` it returns 503 `blocked` and makes no upstream call. The key stays in the URL path and never appears in a response. The unlock and emission pages still use mock data and are not connected to this route. Do not present their figures as live data. |
 
 ## Not integrated (no approved source)
 

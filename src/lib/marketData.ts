@@ -15,7 +15,7 @@ export type MarketRow = {
   change24h: number | null;
 };
 
-function toFiniteOrNull(val: unknown): number | null {
+export function toFiniteOrNull(val: unknown): number | null {
   return typeof val === 'number' && Number.isFinite(val) ? val : null;
 }
 
