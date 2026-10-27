@@ -1,9 +1,10 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { mockData } from '../data/mock';
 import { formatCurrency } from '../lib/formatters';
 import { useUrlState } from '../lib/urlState';
 import { loadWatchlist } from '../lib/watchlist';
+import { isSignedIn } from '../lib/session';
 import { LetterAvatar } from '../components/common/LetterAvatar';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
@@ -29,20 +30,12 @@ import {
 const LOGGED_OUT_ROW_LIMIT = 5;
 
 export const Home: React.FC = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const isLoggedIn = isSignedIn();
   const [showFilters, setShowFilters] = useState(false);
   const [viewMode, setViewMode] = useState<'table' | 'calendar'>('table');
   const [cardCliffTab, setCardCliffTab] = useState<'7d' | '30d'>('7d');
   const cardCliffWindowDays = cardCliffTab === '7d' ? 7 : 30;
   const [cardRecentTab, setCardRecentTab] = useState<'added' | 'updates'>('added');
-
-  useEffect(() => {
-    try {
-      setIsLoggedIn(localStorage.getItem('ua.session') === '1');
-    } catch {
-      setIsLoggedIn(false);
-    }
-  }, []);
 
   const [urlState, setUrlState] = useUrlState({
     defaults: {

@@ -4,24 +4,16 @@ import { LogoMark, SearchIcon } from '../common/Icons';
 import { LetterAvatar } from '../common/LetterAvatar';
 import { MockBadge } from './MockBadge';
 import { searchTokens, TokenData } from '../../data/mock';
+import { endSession, isSignedIn } from '../../lib/session';
 
 export const Header: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<TokenData[]>([]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
-
-  // Check session in localStorage
-  useEffect(() => {
-    try {
-      setIsLoggedIn(localStorage.getItem('ua.session') === '1');
-    } catch {
-      setIsLoggedIn(false);
-    }
-  }, [location.pathname]);
+  const isLoggedIn = isSignedIn();
 
   // Handle outside click for search dropdown
   useEffect(() => {
@@ -57,13 +49,8 @@ export const Header: React.FC = () => {
   };
 
   const handleSignOut = () => {
-    try {
-      localStorage.removeItem('ua.session');
-    } catch {
-      // ignore
-    }
-    setIsLoggedIn(false);
-    navigate('/');
+    void endSession();
+    navigate('/auth/signin', { replace: true });
   };
 
   const isDataPage = location.pathname !== '/pricing';

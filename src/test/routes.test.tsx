@@ -1,9 +1,30 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
+import { saveSession } from '../lib/session';
+
+// Every route except sign-in is gated, so the route tests run signed in.
+beforeEach(() => {
+  saveSession({ accessToken: 'token-test', refreshToken: null, expiresAt: Date.now() + 3_600_000 });
+});
+
+afterEach(() => {
+  sessionStorage.clear();
+});
 
 describe('Route Navigation', () => {
+  it('redirects a signed-out visitor from a gated route to sign-in', () => {
+    sessionStorage.clear();
+    render(
+      <MemoryRouter initialEntries={['/alerts']}>
+        <App />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('heading', { name: /sign in to vestrail/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /alerts & notifications/i })).not.toBeInTheDocument();
+  });
+
   it('renders Home on route "/" and shows title', () => {
     render(
       <MemoryRouter initialEntries={['/']}>

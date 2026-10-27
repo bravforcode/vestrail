@@ -184,6 +184,251 @@
       ],
       "occurrences": 1,
       "last_seen": "2026-10-23T17:24:41.000Z"
+    },
+    {
+      "id": "bug-012",
+      "timestamp": "2026-10-23T20:36:36.528Z",
+      "error_message": "Incorrect value in code",
+      "file": "package-lock.json",
+      "root_cause": "Had \"unlock-atlas\"",
+      "fix": "Changed to \"vestrail\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "json"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-10-23T20:37:45.105Z"
+    },
+    {
+      "id": "bug-013",
+      "timestamp": "2026-10-23T20:42:02.601Z",
+      "error_message": "Significant refactor of ",
+      "file": "src/test/market-data.test.ts",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 12→22 lines (2 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T20:42:02.601Z"
+    },
+    {
+      "id": "bug-014",
+      "timestamp": "2026-10-23T21:46:22.858Z",
+      "error_message": "Incorrect value in code",
+      "file": "docs/DATA-SOURCES.md",
+      "root_cause": "Had `Cache-Control: s-maxage=3600`",
+      "fix": "Changed to `Cache-Control: public, s-maxage=3600, stale-while",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "md"
+      ],
+      "related_bugs": [],
+      "occurrences": 3,
+      "last_seen": "2026-10-23T21:46:34.216Z"
+    },
+    {
+      "id": "bug-015",
+      "timestamp": "2026-10-23T22:02:05.272Z",
+      "error_message": "Type error",
+      "file": "api/markets.ts",
+      "root_cause": "Missing or incorrect type annotation",
+      "fix": "Added type assertion/annotation",
+      "tags": [
+        "auto-detected",
+        "type-fix",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T22:02:05.272Z"
+    },
+    {
+      "id": "bug-016",
+      "timestamp": "2026-10-23T22:02:09.930Z",
+      "error_message": "Significant refactor of ",
+      "file": "api/checkout.ts",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 5→4 lines (2 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-23T22:02:09.930Z"
+    },
+    {
+      "id": "bug-017",
+      "timestamp": "2026-10-24T05:07:00.000Z",
+      "error_message": "Production /api/markets and /api/checkout never respond; 'Vercel Runtime Timeout Error: Task timed out after 300 seconds'; warning 'default export returned a Response'",
+      "file": "api/markets.ts, api/checkout.ts",
+      "root_cause": "Vercel's Node runtime (nodejs24.x) calls the default export as (req, res) and ignores a returned Response. Named GET/POST exports did not change the outcome.",
+      "fix": "Added export const config = { runtime: 'edge' } to both functions. The default export stays the Request-to-Response handler that the tests call. Verified on production: GET /api/markets 200 with live rows, POST /api/checkout {plan:team} 503 blocked, plan x 400.",
+      "tags": [
+        "vercel",
+        "serverless",
+        "runtime",
+        "edge"
+      ],
+      "related_bugs": [
+        "bug-018"
+      ],
+      "occurrences": 2,
+      "last_seen": "2026-10-24T05:07:00.000Z"
+    },
+    {
+      "id": "bug-018",
+      "timestamp": "2026-10-24T05:07:00.000Z",
+      "error_message": "ERR_MODULE_NOT_FOUND for '../src/lib/marketData' in production /api/markets",
+      "file": "api/markets.ts",
+      "root_cause": "package.json is type module. Vercel's Node ESM resolution needs an explicit .js extension on relative imports.",
+      "fix": "Import '../src/lib/marketData.js' (commit 55df7d0).",
+      "tags": [
+        "esm",
+        "import",
+        "vercel"
+      ],
+      "related_bugs": [
+        "bug-017"
+      ],
+      "occurrences": 1,
+      "last_seen": "2026-10-24T05:07:00.000Z"
+    },
+    {
+      "id": "bug-019",
+      "timestamp": "2026-10-24T05:07:00.000Z",
+      "error_message": "Alert shown as saved although the storage write failed",
+      "file": "src/pages/Alerts.tsx",
+      "root_cause": "saveAlerts updated state before checking the writeJson result, so a failed write still showed the alert.",
+      "fix": "saveAlerts returns a boolean and updates state only after a successful write. On failure it shows a role=status message and handleCreateAlert returns early.",
+      "tags": [
+        "alerts",
+        "storage",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-24T05:07:00.000Z"
+    },
+    {
+      "id": "bug-020",
+      "timestamp": "2026-10-24T08:47:36.798Z",
+      "error_message": "Incorrect value in code",
+      "file": "docs/DATA-SOURCES.md",
+      "root_cause": "Had `/api/emissions`",
+      "fix": "Changed to `https://api-docs.defillama.com/llms-pro.txt`",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "md"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-24T08:47:36.798Z"
+    },
+    {
+      "id": "bug-021",
+      "timestamp": "2026-10-25T19:37:50.799Z",
+      "error_message": "Significant refactor of ",
+      "file": "src/pages/Pricing.tsx",
+      "root_cause": "6 lines replaced/restructured",
+      "fix": "Rewrote 7→3 lines (6 removed) | Also: <Button; variant=\"primary\"",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-10-25T19:37:54.934Z"
+    },
+    {
+      "id": "bug-022",
+      "timestamp": "2026-10-26T06:02:00.242Z",
+      "error_message": "Null/undefined access in ",
+      "file": "src/pages/SignIn.tsx",
+      "root_cause": "Property access on potentially null/undefined value",
+      "fix": "Added null safety (optional chaining or null check)",
+      "tags": [
+        "auto-detected",
+        "null-safety",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-26T06:02:00.242Z"
+    },
+    {
+      "id": "bug-023",
+      "timestamp": "2026-10-26T06:02:08.857Z",
+      "error_message": "Significant refactor of ",
+      "file": "src/pages/SignIn.tsx",
+      "root_cause": "6 lines replaced/restructured",
+      "fix": "Rewrote 7→7 lines (6 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-26T06:02:08.857Z"
+    },
+    {
+      "id": "bug-024",
+      "timestamp": "2026-10-26T06:10:27.006Z",
+      "error_message": "Significant refactor of ",
+      "file": "src/components/layout/Header.tsx",
+      "root_cause": "9 lines replaced/restructured",
+      "fix": "Rewrote 14→5 lines (9 removed) | Also: try {; localStorage.removeItem('ua.session');",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-10-26T06:10:31.869Z"
+    },
+    {
+      "id": "bug-025",
+      "timestamp": "2026-10-26T06:10:57.310Z",
+      "error_message": "Significant refactor of ",
+      "file": "src/pages/BuybackScreener.tsx",
+      "root_cause": "8 lines replaced/restructured",
+      "fix": "Rewrote 11→3 lines (8 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-26T06:10:57.310Z"
+    },
+    {
+      "id": "bug-026",
+      "timestamp": "2026-10-26T06:11:02.370Z",
+      "error_message": "Significant refactor of ",
+      "file": "src/pages/EmissionScreener.tsx",
+      "root_cause": "8 lines replaced/restructured",
+      "fix": "Rewrote 11→3 lines (8 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-26T06:11:02.370Z"
     }
   ]
 }

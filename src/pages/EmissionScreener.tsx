@@ -1,10 +1,11 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useMemo, useEffect, useRef } from 'react';
 import { NavLink, Link, useSearchParams } from 'react-router-dom';
 import { mockData, CATEGORIES } from '../data/mock';
 import { formatCurrency } from '../lib/formatters';
 import { useUrlState, parseUrlParam, parseNumericParam } from '../lib/urlState';
 import { readJson, writeJson } from '../lib/storage';
 import { loadWatchlist } from '../lib/watchlist';
+import { isSignedIn } from '../lib/session';
 import { LetterAvatar } from '../components/common/LetterAvatar';
 import { Badge } from '../components/common/Badge';
 import { SegmentedControl } from '../components/common/SegmentedControl';
@@ -105,16 +106,8 @@ function parseRestoredEmissionState(raw: unknown): Partial<EmissionState> | null
 }
 
 export const EmissionScreener: React.FC = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const isLoggedIn = isSignedIn();
   const [searchParams] = useSearchParams();
-
-  useEffect(() => {
-    try {
-      setIsLoggedIn(localStorage.getItem('ua.session') === '1');
-    } catch {
-      setIsLoggedIn(false);
-    }
-  }, []);
 
   const [urlState, setUrlState] = useUrlState({
     defaults: DEFAULT_EMISSION_STATE,

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/common/Button';
 import { LogoMark } from '../components/common/Icons';
+import { saveSession } from '../lib/session';
 
 declare global {
   interface ImportMeta {
@@ -15,6 +16,10 @@ export const SignIn: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const requested = (location.state as { from?: string } | null)?.from;
+  // Only same-app paths: reject protocol-relative or absolute targets.
+  const from = requested && requested.startsWith('/') && !requested.startsWith('//') ? requested : '/';
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -45,12 +50,12 @@ export const SignIn: React.FC = () => {
       if (res.status === 200) {
         const data = await res.json().catch(() => null);
         if (data && typeof data.access_token === 'string') {
-          try {
-            localStorage.setItem('ua.session', '1');
-          } catch {
-            // ignore
-          }
-          navigate('/');
+          saveSession({
+            accessToken: data.access_token,
+            refreshToken: typeof data.refresh_token === 'string' ? data.refresh_token : null,
+            expiresAt: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+          });
+          navigate(from, { replace: true });
           return;
         }
       }
