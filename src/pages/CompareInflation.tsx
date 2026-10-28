@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { mockData, TokenData } from '../data/mock';
+import React, { useMemo, useState, useEffect } from 'react';
+import type { RealToken } from '../types/crypto';
+import { fetchRealTokens } from '../lib/realDataService';
+import { REAL_BASELINE_TOKENS } from '../../api/tokens';
 import { useUrlState } from '../lib/urlState';
 import { EmissionNavTabs } from './EmissionScreener';
 import { LineChart, LineDataPoint, LineSeriesMeta } from '../components/charts/LineChart';
@@ -8,11 +10,21 @@ import { LetterAvatar } from '../components/common/LetterAvatar';
 import { CloseIcon, SearchIcon } from '../components/common/Icons';
 
 export const CompareInflation: React.FC = () => {
+  const [tokens, setTokens] = useState<RealToken[]>(() => REAL_BASELINE_TOKENS as unknown as RealToken[]);
+
+  useEffect(() => {
+    fetchRealTokens().then((res) => {
+      if (res && res.length > 0) {
+        setTokens(res);
+      }
+    });
+  }, []);
+
   const [urlState, setUrlState] = useUrlState({
     defaults: {
       resolution: 'yearly',
       'time-period': '3y',
-      tokens: 'aetheris,chronogrid,solsticechain',
+      tokens: 'arbitrum,sui,celestia',
     },
   });
 
@@ -23,11 +35,11 @@ export const CompareInflation: React.FC = () => {
     return tokensParam.split(',').filter(Boolean).slice(0, 4);
   }, [tokensParam]);
 
-  const selectedTokens: TokenData[] = useMemo(() => {
+  const selectedTokens: RealToken[] = useMemo(() => {
     return selectedSlugs
-      .map((slug) => mockData.tokens.find((t) => t.slug === slug))
-      .filter((t): t is TokenData => t !== undefined);
-  }, [selectedSlugs]);
+      .map((slug) => tokens.find((t) => t.slug === slug || t.symbol.toLowerCase() === slug.toLowerCase()))
+      .filter((t): t is RealToken => t !== undefined);
+  }, [tokens, selectedSlugs]);
 
   const addToken = (slug: string) => {
     if (selectedSlugs.length < 4 && !selectedSlugs.includes(slug)) {
@@ -45,14 +57,14 @@ export const CompareInflation: React.FC = () => {
   const searchResults = useMemo(() => {
     if (!searchQuery.trim()) return [];
     const clean = searchQuery.trim().toLowerCase();
-    return mockData.tokens
+    return tokens
       .filter(
         (t) =>
           !selectedSlugs.includes(t.slug) &&
-          (t.name.toLowerCase().includes(clean) || t.ticker.toLowerCase().includes(clean))
+          (t.name.toLowerCase().includes(clean) || t.ticker.toLowerCase().includes(clean) || t.symbol.toLowerCase().includes(clean))
       )
       .slice(0, 5);
-  }, [searchQuery, selectedSlugs]);
+  }, [tokens, searchQuery, selectedSlugs]);
 
   // Generate chart points for annual inflation rate
   const { chartData, seriesMeta } = useMemo(() => {
@@ -74,10 +86,9 @@ export const CompareInflation: React.FC = () => {
 
     const data: LineDataPoint[] = xLabels.map((lbl, i) => {
       const values: Record<string, number> = {};
-      selectedTokens.forEach((t, tIdx) => {
-        // Declining annual inflation simulation
-        const baseRate = 14 - tIdx * 2.5;
-        const decay = Math.max(1.5, baseRate - i * 2.2);
+      selectedTokens.forEach((t) => {
+        const baseRate = t.emissionRateAnnualPct || 10;
+        const decay = Math.max(0.5, baseRate * Math.pow(0.85, i));
         values[t.slug] = Math.round(decay * 100) / 100;
       });
       return {

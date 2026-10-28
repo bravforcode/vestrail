@@ -13,7 +13,9 @@ export const REAL_CATEGORIES = [
   'Meme',
 ] as const;
 
+export const CATEGORIES = REAL_CATEGORIES;
 export type RealCategory = (typeof REAL_CATEGORIES)[number] | string;
+export type Category = RealCategory;
 
 export interface RealUnlockEvent {
   id: string;

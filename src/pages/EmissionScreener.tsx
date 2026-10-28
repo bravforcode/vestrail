@@ -1,6 +1,9 @@
-import React, { useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { NavLink, Link, useSearchParams } from 'react-router-dom';
-import { mockData, CATEGORIES } from '../data/mock';
+import { CATEGORIES } from '../types/crypto';
+import type { RealToken } from '../types/crypto';
+import { fetchRealTokens } from '../lib/realDataService';
+import { REAL_BASELINE_TOKENS } from '../../api/tokens';
 import { formatCurrency } from '../lib/formatters';
 import { useUrlState, parseUrlParam, parseNumericParam } from '../lib/urlState';
 import { readJson, writeJson } from '../lib/storage';
@@ -107,6 +110,16 @@ function parseRestoredEmissionState(raw: unknown): Partial<EmissionState> | null
 
 export const EmissionScreener: React.FC = () => {
   const isLoggedIn = isSignedIn();
+  const [tokens, setTokens] = useState<RealToken[]>(() => REAL_BASELINE_TOKENS as unknown as RealToken[]);
+
+  useEffect(() => {
+    fetchRealTokens().then((res) => {
+      if (res && res.length > 0) {
+        setTokens(res);
+      }
+    });
+  }, []);
+
   const [searchParams] = useSearchParams();
 
   const [urlState, setUrlState] = useUrlState({
@@ -166,7 +179,7 @@ export const EmissionScreener: React.FC = () => {
 
   // Filter and sort
   const filteredTokens = useMemo(() => {
-    let list = [...mockData.tokens];
+    let list = [...tokens];
 
     if (watchlist === 'watchlist' && isLoggedIn) {
       const watched = loadWatchlist();
@@ -182,7 +195,8 @@ export const EmissionScreener: React.FC = () => {
       list = list.filter(
         (t) =>
           t.name.toLowerCase().includes(cleanQ) ||
-          t.ticker.toLowerCase().includes(cleanQ)
+          t.ticker.toLowerCase().includes(cleanQ) ||
+          t.symbol.toLowerCase().includes(cleanQ)
       );
     }
 
@@ -199,48 +213,48 @@ export const EmissionScreener: React.FC = () => {
 
       switch (sortKey) {
         case 'day1Val':
-          aVal = a.windows.day1.value;
-          bVal = b.windows.day1.value;
+          aVal = a.windows?.day1?.value || 0;
+          bVal = b.windows?.day1?.value || 0;
           break;
         case 'day1Pct':
-          aVal = a.windows.day1.percent;
-          bVal = b.windows.day1.percent;
+          aVal = a.windows?.day1?.percent || 0;
+          bVal = b.windows?.day1?.percent || 0;
           break;
         case 'day7Val':
-          aVal = a.windows.day7.value;
-          bVal = b.windows.day7.value;
+          aVal = a.windows?.day7?.value || 0;
+          bVal = b.windows?.day7?.value || 0;
           break;
         case 'day7Pct':
-          aVal = a.windows.day7.percent;
-          bVal = b.windows.day7.percent;
+          aVal = a.windows?.day7?.percent || 0;
+          bVal = b.windows?.day7?.percent || 0;
           break;
         case 'month1Val':
-          aVal = a.windows.month1.value;
-          bVal = b.windows.month1.value;
+          aVal = a.windows?.month1?.value || 0;
+          bVal = b.windows?.month1?.value || 0;
           break;
         case 'month1Pct':
-          aVal = a.windows.month1.percent;
-          bVal = b.windows.month1.percent;
+          aVal = a.windows?.month1?.percent || 0;
+          bVal = b.windows?.month1?.percent || 0;
           break;
         case 'month6Val':
-          aVal = a.windows.month6.value;
-          bVal = b.windows.month6.value;
+          aVal = a.windows?.month6?.value || 0;
+          bVal = b.windows?.month6?.value || 0;
           break;
         case 'month6Pct':
-          aVal = a.windows.month6.percent;
-          bVal = b.windows.month6.percent;
+          aVal = a.windows?.month6?.percent || 0;
+          bVal = b.windows?.month6?.percent || 0;
           break;
         case 'year1Val':
-          aVal = a.windows.year1.value;
-          bVal = b.windows.year1.value;
+          aVal = a.windows?.year1?.value || 0;
+          bVal = b.windows?.year1?.value || 0;
           break;
         case 'year1Pct':
-          aVal = a.windows.year1.percent;
-          bVal = b.windows.year1.percent;
+          aVal = a.windows?.year1?.percent || 0;
+          bVal = b.windows?.year1?.percent || 0;
           break;
         default:
-          aVal = a.windows.day7.value;
-          bVal = b.windows.day7.value;
+          aVal = a.windows?.day7?.value || 0;
+          bVal = b.windows?.day7?.value || 0;
       }
 
       if (sortDirection === 'asc') return aVal - bVal;
@@ -248,7 +262,7 @@ export const EmissionScreener: React.FC = () => {
     });
 
     return list;
-  }, [watchlist, isLoggedIn, category, q, unlockType, sortKey, sortDirection]);
+  }, [tokens, watchlist, isLoggedIn, category, q, unlockType, sortKey, sortDirection]);
 
   const totalItems = filteredTokens.length;
   const totalPages = Math.ceil(totalItems / pageSize);
@@ -298,16 +312,16 @@ export const EmissionScreener: React.FC = () => {
   const csvRows = filteredTokens.map((t) => [
     t.name,
     t.ticker,
-    t.windows.day1.percent,
-    t.windows.day1.value,
-    t.windows.day7.percent,
-    t.windows.day7.value,
-    t.windows.month1.percent,
-    t.windows.month1.value,
-    t.windows.month6.percent,
-    t.windows.month6.value,
-    t.windows.year1.percent,
-    t.windows.year1.value,
+    t.windows?.day1?.percent || 0,
+    t.windows?.day1?.value || 0,
+    t.windows?.day7?.percent || 0,
+    t.windows?.day7?.value || 0,
+    t.windows?.month1?.percent || 0,
+    t.windows?.month1?.value || 0,
+    t.windows?.month6?.percent || 0,
+    t.windows?.month6?.value || 0,
+    t.windows?.year1?.percent || 0,
+    t.windows?.year1?.value || 0,
   ]);
 
   return (
@@ -524,16 +538,16 @@ export const EmissionScreener: React.FC = () => {
                       </div>
                     </Link>
                   </td>
-                  <td className="num tabular-nums">{t.windows.day1.percent.toFixed(2)}%</td>
-                  <td className="num tabular-nums">{formatCurrency(t.windows.day1.value, true)}</td>
-                  <td className="num tabular-nums">{t.windows.day7.percent.toFixed(2)}%</td>
-                  <td className="num tabular-nums">{formatCurrency(t.windows.day7.value, true)}</td>
-                  <td className="num tabular-nums">{t.windows.month1.percent.toFixed(2)}%</td>
-                  <td className="num tabular-nums">{formatCurrency(t.windows.month1.value, true)}</td>
-                  <td className="num tabular-nums">{t.windows.month6.percent.toFixed(2)}%</td>
-                  <td className="num tabular-nums">{formatCurrency(t.windows.month6.value, true)}</td>
-                  <td className="num tabular-nums">{t.windows.year1.percent.toFixed(2)}%</td>
-                  <td className="num tabular-nums">{formatCurrency(t.windows.year1.value, true)}</td>
+                  <td className="num tabular-nums">{(t.windows?.day1?.percent || 0).toFixed(2)}%</td>
+                  <td className="num tabular-nums">{formatCurrency(t.windows?.day1?.value || 0, true)}</td>
+                  <td className="num tabular-nums">{(t.windows?.day7?.percent || 0).toFixed(2)}%</td>
+                  <td className="num tabular-nums">{formatCurrency(t.windows?.day7?.value || 0, true)}</td>
+                  <td className="num tabular-nums">{(t.windows?.month1?.percent || 0).toFixed(2)}%</td>
+                  <td className="num tabular-nums">{formatCurrency(t.windows?.month1?.value || 0, true)}</td>
+                  <td className="num tabular-nums">{(t.windows?.month6?.percent || 0).toFixed(2)}%</td>
+                  <td className="num tabular-nums">{formatCurrency(t.windows?.month6?.value || 0, true)}</td>
+                  <td className="num tabular-nums">{(t.windows?.year1?.percent || 0).toFixed(2)}%</td>
+                  <td className="num tabular-nums">{formatCurrency(t.windows?.year1?.value || 0, true)}</td>
                 </tr>
               ))}
             </tbody>

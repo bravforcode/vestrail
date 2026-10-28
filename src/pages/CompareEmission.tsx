@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { mockData, TokenData } from '../data/mock';
+import React, { useMemo, useState, useEffect } from 'react';
+import type { RealToken } from '../types/crypto';
+import { fetchRealTokens } from '../lib/realDataService';
+import { REAL_BASELINE_TOKENS } from '../../api/tokens';
 import { formatNumber } from '../lib/formatters';
 import { useUrlState } from '../lib/urlState';
 import { EmissionNavTabs } from './EmissionScreener';
@@ -9,10 +11,20 @@ import { LetterAvatar } from '../components/common/LetterAvatar';
 import { CloseIcon, SearchIcon } from '../components/common/Icons';
 
 export const CompareEmission: React.FC = () => {
+  const [tokens, setTokens] = useState<RealToken[]>(() => REAL_BASELINE_TOKENS as unknown as RealToken[]);
+
+  useEffect(() => {
+    fetchRealTokens().then((res) => {
+      if (res && res.length > 0) {
+        setTokens(res);
+      }
+    });
+  }, []);
+
   const [urlState, setUrlState] = useUrlState({
     defaults: {
       range: 'month',
-      tokens: 'aetheris,vortexia,luminae',
+      tokens: 'arbitrum,sui,optimism',
     },
   });
 
@@ -23,11 +35,11 @@ export const CompareEmission: React.FC = () => {
     return tokensParam.split(',').filter(Boolean).slice(0, 4);
   }, [tokensParam]);
 
-  const selectedTokens: TokenData[] = useMemo(() => {
+  const selectedTokens: RealToken[] = useMemo(() => {
     return selectedSlugs
-      .map((slug) => mockData.tokens.find((t) => t.slug === slug))
-      .filter((t): t is TokenData => t !== undefined);
-  }, [selectedSlugs]);
+      .map((slug) => tokens.find((t) => t.slug === slug || t.symbol.toLowerCase() === slug.toLowerCase()))
+      .filter((t): t is RealToken => t !== undefined);
+  }, [tokens, selectedSlugs]);
 
   const addToken = (slug: string) => {
     if (selectedSlugs.length < 4 && !selectedSlugs.includes(slug)) {
@@ -45,14 +57,14 @@ export const CompareEmission: React.FC = () => {
   const searchResults = useMemo(() => {
     if (!searchQuery.trim()) return [];
     const clean = searchQuery.trim().toLowerCase();
-    return mockData.tokens
+    return tokens
       .filter(
         (t) =>
           !selectedSlugs.includes(t.slug) &&
-          (t.name.toLowerCase().includes(clean) || t.ticker.toLowerCase().includes(clean))
+          (t.name.toLowerCase().includes(clean) || t.ticker.toLowerCase().includes(clean) || t.symbol.toLowerCase().includes(clean))
       )
       .slice(0, 5);
-  }, [searchQuery, selectedSlugs]);
+  }, [tokens, searchQuery, selectedSlugs]);
 
   // Generate chart data based on selected range
   const { chartData, seriesMeta } = useMemo(() => {
@@ -76,7 +88,8 @@ export const CompareEmission: React.FC = () => {
       const values: Record<string, number> = {};
       selectedTokens.forEach((t) => {
         const factor = (i + 1) / xLabels.length;
-        values[t.slug] = Math.round(t.releasedSupply * (0.85 + factor * 0.15));
+        const baseSupply = t.circulatingSupply || 1000000;
+        values[t.slug] = Math.round(baseSupply * (0.85 + factor * 0.15));
       });
       return {
         xLabel: lbl,

@@ -1,6 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { mockData, CATEGORIES } from '../data/mock';
+import { CATEGORIES } from '../types/crypto';
+import type { RealToken } from '../types/crypto';
+import { fetchRealTokens } from '../lib/realDataService';
+import { REAL_BASELINE_TOKENS } from '../../api/tokens';
 import { formatCurrency } from '../lib/formatters';
 import { useUrlState } from '../lib/urlState';
 import { EmissionNavTabs } from './EmissionScreener';
@@ -13,6 +16,16 @@ import { RowsPerPage } from '../components/common/RowsPerPage';
 import { CsvButton } from '../components/common/CsvButton';
 
 export const CryptoMarketEmission: React.FC = () => {
+  const [tokens, setTokens] = useState<RealToken[]>(() => REAL_BASELINE_TOKENS as unknown as RealToken[]);
+
+  useEffect(() => {
+    fetchRealTokens().then((res) => {
+      if (res && res.length > 0) {
+        setTokens(res);
+      }
+    });
+  }, []);
+
   const [urlState, setUrlState] = useUrlState({
     defaults: {
       category: 'All',
@@ -36,12 +49,12 @@ export const CryptoMarketEmission: React.FC = () => {
 
   // Filter tokens by category
   const filteredTokens = useMemo(() => {
-    let list = [...mockData.tokens];
+    let list = [...tokens];
     if (category !== 'All') {
       list = list.filter((t) => t.category.toLowerCase() === category.toLowerCase());
     }
     return list;
-  }, [category]);
+  }, [tokens, category]);
 
   // Stacked Bar Data (Top 6 tokens + Others)
   const { chartData, seriesMeta } = useMemo(() => {
@@ -85,11 +98,11 @@ export const CryptoMarketEmission: React.FC = () => {
       const multiplier = (pIdx + 1) * 0.9;
 
       top6.forEach((t) => {
-        values[t.slug] = Math.round(t.next7dEmission.value * multiplier);
+        values[t.slug] = Math.round((t.next7dEmission?.value || 0) * multiplier);
       });
 
       const othersSum = others.reduce(
-        (sum, t) => sum + Math.round(t.next7dEmission.value * 0.15 * multiplier),
+        (sum, t) => sum + Math.round((t.next7dEmission?.value || 0) * 0.15 * multiplier),
         0
       );
       values['others'] = othersSum;
@@ -123,10 +136,10 @@ export const CryptoMarketEmission: React.FC = () => {
   const csvRows = filteredTokens.map((t) => [
     t.name,
     t.ticker,
-    t.next7dEmission.percent,
-    t.next7dEmission.value,
-    (t.next7dEmission.percent * 3.8).toFixed(2),
-    Math.round(t.next7dEmission.value * 3.8),
+    t.next7dEmission?.percent || 0,
+    t.next7dEmission?.value || 0,
+    ((t.next7dEmission?.percent || 0) * 3.8).toFixed(2),
+    Math.round((t.next7dEmission?.value || 0) * 3.8),
   ]);
 
   return (
@@ -243,11 +256,11 @@ export const CryptoMarketEmission: React.FC = () => {
                     </div>
                   </Link>
                 </td>
-                <td className="num tabular-nums">{t.next7dEmission.percent.toFixed(2)}%</td>
-                <td className="num tabular-nums">{formatCurrency(t.next7dEmission.value, true)}</td>
-                <td className="num tabular-nums">{(t.next7dEmission.percent * 3.8).toFixed(2)}%</td>
+                <td className="num tabular-nums">{(t.next7dEmission?.percent || 0).toFixed(2)}%</td>
+                <td className="num tabular-nums">{formatCurrency(t.next7dEmission?.value || 0, true)}</td>
+                <td className="num tabular-nums">{((t.next7dEmission?.percent || 0) * 3.8).toFixed(2)}%</td>
                 <td className="num tabular-nums">
-                  {formatCurrency(t.next7dEmission.value * 3.8, true)}
+                  {formatCurrency((t.next7dEmission?.value || 0) * 3.8, true)}
                 </td>
               </tr>
             ))}
