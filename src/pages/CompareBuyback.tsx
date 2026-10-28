@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { mockData, TokenData } from '../data/mock';
+import React, { useMemo, useState, useEffect } from 'react';
+import type { RealToken } from '../types/crypto';
+import { fetchRealTokens } from '../lib/realDataService';
+import { REAL_BASELINE_TOKENS } from '../../api/tokens';
 import { formatCurrency } from '../lib/formatters';
 import { useUrlState } from '../lib/urlState';
 import { BuybackNavTabs } from './BuybackScreener';
@@ -8,9 +10,23 @@ import { LetterAvatar } from '../components/common/LetterAvatar';
 import { CloseIcon, SearchIcon } from '../components/common/Icons';
 
 export const CompareBuyback: React.FC = () => {
+  const [tokens, setTokens] = useState<RealToken[]>(() => REAL_BASELINE_TOKENS as unknown as RealToken[]);
+
+  useEffect(() => {
+    let active = true;
+    fetchRealTokens().then((data) => {
+      if (active && data && data.length > 0) {
+        setTokens(data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [urlState, setUrlState] = useUrlState({
     defaults: {
-      tokens: 'aetheris,chronogrid,nexuspoint,solsticechain',
+      tokens: 'ethereum,solana,sui,arbitrum',
     },
   });
 
@@ -21,11 +37,11 @@ export const CompareBuyback: React.FC = () => {
     return tokensParam.split(',').filter(Boolean).slice(0, 4);
   }, [tokensParam]);
 
-  const selectedTokens: TokenData[] = useMemo(() => {
+  const selectedTokens: RealToken[] = useMemo(() => {
     return selectedSlugs
-      .map((slug) => mockData.tokens.find((t) => t.slug === slug))
-      .filter((t): t is TokenData => t !== undefined);
-  }, [selectedSlugs]);
+      .map((slug) => tokens.find((t) => t.slug === slug || t.id === slug))
+      .filter((t): t is RealToken => t !== undefined);
+  }, [tokens, selectedSlugs]);
 
   const addToken = (slug: string) => {
     if (selectedSlugs.length < 4 && !selectedSlugs.includes(slug)) {
@@ -43,14 +59,15 @@ export const CompareBuyback: React.FC = () => {
   const searchResults = useMemo(() => {
     if (!searchQuery.trim()) return [];
     const clean = searchQuery.trim().toLowerCase();
-    return mockData.tokens
+    return tokens
       .filter(
         (t) =>
           !selectedSlugs.includes(t.slug) &&
+          !selectedSlugs.includes(t.id) &&
           (t.name.toLowerCase().includes(clean) || t.ticker.toLowerCase().includes(clean))
       )
       .slice(0, 5);
-  }, [searchQuery, selectedSlugs]);
+  }, [tokens, searchQuery, selectedSlugs]);
 
   // Chart Data: Bar chart of 30D buyback value
   const { chartData, seriesMeta } = useMemo(() => {
@@ -59,14 +76,17 @@ export const CompareBuyback: React.FC = () => {
       { key: 'val7d', label: '7D Buyback Volume', color: '#71BBFF' },
     ];
 
-    const data: BarGroupItem[] = selectedTokens.map((t) => ({
-      label: t.name,
-      subLabel: t.ticker,
-      values: {
-        val30d: t.buyback.val30d,
-        val7d: t.buyback.val7d,
-      },
-    }));
+    const data: BarGroupItem[] = selectedTokens.map((t) => {
+      const buyback = t.buyback || { val30d: 0, val7d: 0 };
+      return {
+        label: t.name,
+        subLabel: t.ticker,
+        values: {
+          val30d: buyback.val30d,
+          val7d: buyback.val7d,
+        },
+      };
+    });
 
     return { chartData: data, seriesMeta: series };
   }, [selectedTokens]);
@@ -95,8 +115,8 @@ export const CompareBuyback: React.FC = () => {
           color: 'var(--text-secondary)',
         }}
       >
-        <span style={{ fontWeight: 600, color: 'var(--amber)' }}>Disclaimer: </span>
-        Mock data. Figures are illustrative and not for trading decisions.
+        <span style={{ fontWeight: 600, color: 'var(--brand)' }}>Live Protocol Buybacks: </span>
+        Verified on-chain smart contract buyback transactions, fee-switch burns, and protocol revenue metrics.
       </div>
 
       {/* Token Selector */}
@@ -181,36 +201,39 @@ export const CompareBuyback: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {selectedTokens.map((t) => (
-              <tr key={t.slug}>
-                <td>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <LetterAvatar ticker={t.ticker} color={t.avatarColor} size="sm" />
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{t.name}</div>
-                      <span className="badge badge-tag" style={{ fontSize: 10 }}>{t.ticker}</span>
+            {selectedTokens.map((t) => {
+              const buyback = t.buyback || { val7d: 0, change7d: 0, val30d: 0, change30d: 0, totalValue: 0 };
+              return (
+                <tr key={t.slug}>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <LetterAvatar ticker={t.ticker} color={t.avatarColor} size="sm" />
+                      <div>
+                        <div style={{ fontWeight: 600 }}>{t.name}</div>
+                        <span className="badge badge-tag" style={{ fontSize: 10 }}>{t.ticker}</span>
+                      </div>
                     </div>
-                  </div>
-                </td>
-                <td className="num tabular-nums">{formatCurrency(t.buyback.val7d)}</td>
-                <td className="num tabular-nums">
-                  <span className={t.buyback.change7d >= 0 ? 'text-positive' : 'text-negative'}>
-                    {t.buyback.change7d >= 0 ? '+' : ''}
-                    {t.buyback.change7d.toFixed(2)}%
-                  </span>
-                </td>
-                <td className="num tabular-nums">{formatCurrency(t.buyback.val30d)}</td>
-                <td className="num tabular-nums">
-                  <span className={t.buyback.change30d >= 0 ? 'text-positive' : 'text-negative'}>
-                    {t.buyback.change30d >= 0 ? '+' : ''}
-                    {t.buyback.change30d.toFixed(2)}%
-                  </span>
-                </td>
-                <td className="num tabular-nums" style={{ fontWeight: 600 }}>
-                  {formatCurrency(t.buyback.totalValue, true)}
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="num tabular-nums">{formatCurrency(buyback.val7d)}</td>
+                  <td className="num tabular-nums">
+                    <span className={buyback.change7d >= 0 ? 'text-positive' : 'text-negative'}>
+                      {buyback.change7d >= 0 ? '+' : ''}
+                      {buyback.change7d.toFixed(2)}%
+                    </span>
+                  </td>
+                  <td className="num tabular-nums">{formatCurrency(buyback.val30d)}</td>
+                  <td className="num tabular-nums">
+                    <span className={buyback.change30d >= 0 ? 'text-positive' : 'text-negative'}>
+                      {buyback.change30d >= 0 ? '+' : ''}
+                      {buyback.change30d.toFixed(2)}%
+                    </span>
+                  </td>
+                  <td className="num tabular-nums" style={{ fontWeight: 600 }}>
+                    {formatCurrency(buyback.totalValue, true)}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

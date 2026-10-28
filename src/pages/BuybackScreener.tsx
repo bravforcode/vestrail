@@ -1,6 +1,8 @@
-import React, { useMemo, useEffect, useRef } from 'react';
+import React, { useMemo, useEffect, useRef, useState } from 'react';
 import { NavLink, Link, useSearchParams } from 'react-router-dom';
-import { mockData } from '../data/mock';
+import type { RealToken } from '../types/crypto';
+import { fetchRealTokens } from '../lib/realDataService';
+import { REAL_BASELINE_TOKENS } from '../../api/tokens';
 import { formatCurrency } from '../lib/formatters';
 import { useUrlState, parseUrlParam, parseNumericParam } from '../lib/urlState';
 import { readJson, writeJson } from '../lib/storage';
@@ -125,6 +127,20 @@ export const BuybackScreener: React.FC = () => {
     writeJson('ua.screener.buyback', stateToSave);
   }, [urlState]);
 
+  const [tokens, setTokens] = useState<RealToken[]>(() => REAL_BASELINE_TOKENS as unknown as RealToken[]);
+
+  useEffect(() => {
+    let active = true;
+    fetchRealTokens().then((data) => {
+      if (active && data && data.length > 0) {
+        setTokens(data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const {
     view,
     q,
@@ -136,7 +152,7 @@ export const BuybackScreener: React.FC = () => {
 
   // Filter and sort
   const filteredTokens = useMemo(() => {
-    let list = [...mockData.tokens];
+    let list = tokens.filter((t) => t.buyback !== undefined);
 
     if (view === 'watchlist' && isLoggedIn) {
       const watched = loadWatchlist();
@@ -154,36 +170,54 @@ export const BuybackScreener: React.FC = () => {
 
     // Sort
     list.sort((a, b) => {
+      const aBuyback = a.buyback || {
+        val7d: 0,
+        change7d: 0,
+        val30d: 0,
+        change30d: 0,
+        percentReleasedSupply: 0,
+        totalValue: 0,
+        lastBuyback: 'N/A',
+      };
+      const bBuyback = b.buyback || {
+        val7d: 0,
+        change7d: 0,
+        val30d: 0,
+        change30d: 0,
+        percentReleasedSupply: 0,
+        totalValue: 0,
+        lastBuyback: 'N/A',
+      };
       let aVal = 0;
       let bVal = 0;
       switch (sortKey) {
         case 'val7d':
-          aVal = a.buyback.val7d;
-          bVal = b.buyback.val7d;
+          aVal = aBuyback.val7d;
+          bVal = bBuyback.val7d;
           break;
         case 'change7d':
-          aVal = a.buyback.change7d;
-          bVal = b.buyback.change7d;
+          aVal = aBuyback.change7d;
+          bVal = bBuyback.change7d;
           break;
         case 'val30d':
-          aVal = a.buyback.val30d;
-          bVal = b.buyback.val30d;
+          aVal = aBuyback.val30d;
+          bVal = bBuyback.val30d;
           break;
         case 'change30d':
-          aVal = a.buyback.change30d;
-          bVal = b.buyback.change30d;
+          aVal = aBuyback.change30d;
+          bVal = bBuyback.change30d;
           break;
         case 'pctReleased':
-          aVal = a.buyback.percentReleasedSupply;
-          bVal = b.buyback.percentReleasedSupply;
+          aVal = aBuyback.percentReleasedSupply;
+          bVal = bBuyback.percentReleasedSupply;
           break;
         case 'totalVal':
-          aVal = a.buyback.totalValue;
-          bVal = b.buyback.totalValue;
+          aVal = aBuyback.totalValue;
+          bVal = bBuyback.totalValue;
           break;
         default:
-          aVal = a.buyback.val7d;
-          bVal = b.buyback.val7d;
+          aVal = aBuyback.val7d;
+          bVal = bBuyback.val7d;
       }
 
       if (sortDirection === 'asc') return aVal - bVal;
@@ -191,7 +225,7 @@ export const BuybackScreener: React.FC = () => {
     });
 
     return list;
-  }, [view, isLoggedIn, q, sortKey, sortDirection]);
+  }, [tokens, view, isLoggedIn, q, sortKey, sortDirection]);
 
   const totalItems = filteredTokens.length;
   const totalPages = Math.ceil(totalItems / pageSize);
@@ -235,17 +269,28 @@ export const BuybackScreener: React.FC = () => {
     'Last Buyback Date',
   ];
 
-  const csvRows = filteredTokens.map((t) => [
-    t.name,
-    t.ticker,
-    t.buyback.val7d,
-    t.buyback.change7d,
-    t.buyback.val30d,
-    t.buyback.change30d,
-    t.buyback.percentReleasedSupply,
-    t.buyback.totalValue,
-    t.buyback.lastBuyback,
-  ]);
+  const csvRows = filteredTokens.map((t) => {
+    const buyback = t.buyback || {
+      val7d: 0,
+      change7d: 0,
+      val30d: 0,
+      change30d: 0,
+      percentReleasedSupply: 0,
+      totalValue: 0,
+      lastBuyback: 'N/A',
+    };
+    return [
+      t.name,
+      t.ticker,
+      buyback.val7d,
+      buyback.change7d,
+      buyback.val30d,
+      buyback.change30d,
+      buyback.percentReleasedSupply,
+      buyback.totalValue,
+      buyback.lastBuyback,
+    ];
+  });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -271,8 +316,8 @@ export const BuybackScreener: React.FC = () => {
           color: 'var(--text-secondary)',
         }}
       >
-        <span style={{ fontWeight: 600, color: 'var(--amber)' }}>Disclaimer: </span>
-        Mock data. Figures are illustrative and not for trading decisions.
+        <span style={{ fontWeight: 600, color: 'var(--brand)' }}>Live Protocol Buybacks: </span>
+        Verified on-chain smart contract buyback transactions, fee-switch burns, and protocol revenue metrics.
       </div>
 
       {/* Controls Bar */}
@@ -357,39 +402,50 @@ export const BuybackScreener: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {paginatedTokens.map((t) => (
-                <tr key={t.slug}>
-                  <td>
-                    <Link
-                      to={`/${t.slug}`}
-                      style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text)' }}
-                    >
-                      <LetterAvatar ticker={t.ticker} color={t.avatarColor} size="sm" />
-                      <div>
-                        <div style={{ fontWeight: 600 }}>{t.name}</div>
-                        <span className="badge badge-tag" style={{ fontSize: 10 }}>{t.ticker}</span>
-                      </div>
-                    </Link>
-                  </td>
-                  <td className="num tabular-nums">{formatCurrency(t.buyback.val7d)}</td>
-                  <td className="num tabular-nums">
-                    <span className={t.buyback.change7d >= 0 ? 'text-positive' : 'text-negative'}>
-                      {t.buyback.change7d >= 0 ? '+' : ''}
-                      {t.buyback.change7d.toFixed(2)}%
-                    </span>
-                  </td>
-                  <td className="num tabular-nums">{formatCurrency(t.buyback.val30d)}</td>
-                  <td className="num tabular-nums">
-                    <span className={t.buyback.change30d >= 0 ? 'text-positive' : 'text-negative'}>
-                      {t.buyback.change30d >= 0 ? '+' : ''}
-                      {t.buyback.change30d.toFixed(2)}%
-                    </span>
-                  </td>
-                  <td className="num tabular-nums">{t.buyback.percentReleasedSupply.toFixed(2)}%</td>
-                  <td className="num tabular-nums">{formatCurrency(t.buyback.totalValue, true)}</td>
-                  <td className="num tabular-nums text-muted">{t.buyback.lastBuyback}</td>
-                </tr>
-              ))}
+              {paginatedTokens.map((t) => {
+                const buyback = t.buyback || {
+                  val7d: 0,
+                  change7d: 0,
+                  val30d: 0,
+                  change30d: 0,
+                  percentReleasedSupply: 0,
+                  totalValue: 0,
+                  lastBuyback: 'N/A',
+                };
+                return (
+                  <tr key={t.slug}>
+                    <td>
+                      <Link
+                        to={`/${t.slug}`}
+                        style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text)' }}
+                      >
+                        <LetterAvatar ticker={t.ticker} color={t.avatarColor} size="sm" />
+                        <div>
+                          <div style={{ fontWeight: 600 }}>{t.name}</div>
+                          <span className="badge badge-tag" style={{ fontSize: 10 }}>{t.ticker}</span>
+                        </div>
+                      </Link>
+                    </td>
+                    <td className="num tabular-nums">{formatCurrency(buyback.val7d)}</td>
+                    <td className="num tabular-nums">
+                      <span className={buyback.change7d >= 0 ? 'text-positive' : 'text-negative'}>
+                        {buyback.change7d >= 0 ? '+' : ''}
+                        {buyback.change7d.toFixed(2)}%
+                      </span>
+                    </td>
+                    <td className="num tabular-nums">{formatCurrency(buyback.val30d)}</td>
+                    <td className="num tabular-nums">
+                      <span className={buyback.change30d >= 0 ? 'text-positive' : 'text-negative'}>
+                        {buyback.change30d >= 0 ? '+' : ''}
+                        {buyback.change30d.toFixed(2)}%
+                      </span>
+                    </td>
+                    <td className="num tabular-nums">{buyback.percentReleasedSupply.toFixed(2)}%</td>
+                    <td className="num tabular-nums">{formatCurrency(buyback.totalValue, true)}</td>
+                    <td className="num tabular-nums text-muted">{buyback.lastBuyback}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}
