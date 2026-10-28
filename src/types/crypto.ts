@@ -19,11 +19,17 @@ export interface RealUnlockEvent {
   id: string;
   date: string;
   daysRemaining: number;
+  days?: number;
   amount: number;
   valueUSD: number;
+  value?: number;
   percentOfCirculating: number;
+  percent?: number;
   type: 'cliff' | 'linear';
   recipientGroup: string;
+  allocation?: string;
+  status?: 'Upcoming' | 'Past';
+  countdown?: string;
 }
 
 export interface RealTokenAllocation {

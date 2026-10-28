@@ -4,16 +4,13 @@ import { MemoryRouter } from 'react-router-dom';
 import { Home } from '../pages/Home';
 
 // Every token's cliff unlock is 20 days out, so the 7D window is empty and the 30D window is not.
-vi.mock('../data/mock', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../data/mock')>();
+vi.mock('../../api/tokens', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../api/tokens')>();
   return {
     ...original,
-    mockData: {
-      ...original.mockData,
-      tokens: original.mockData.tokens.map((t) =>
-        t.upcomingUnlock ? { ...t, upcomingUnlock: { ...t.upcomingUnlock, days: 20 } } : t
-      ),
-    },
+    REAL_BASELINE_TOKENS: original.REAL_BASELINE_TOKENS.map((t) =>
+      t.upcomingUnlock ? { ...t, upcomingUnlock: { ...t.upcomingUnlock, days: 20, daysRemaining: 20 } } : t
+    ),
   };
 });
 

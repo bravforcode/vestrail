@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Home } from '../pages/Home';
-import { mockData } from '../data/mock';
+import { REAL_BASELINE_TOKENS } from '../../api/tokens';
 
 const renderHome = () =>
   render(
@@ -15,8 +15,8 @@ const cliffCard = () => screen.getByText('Cliff unlocks').closest('.card') as HT
 const linearCard = () => screen.getByText('Linear unlocks').closest('.card') as HTMLElement;
 
 const expectedCliffHrefs = (maxDays: number) =>
-  mockData.tokens
-    .filter((t) => t.upcomingUnlock?.type === 'cliff' && t.upcomingUnlock.days <= maxDays)
+  REAL_BASELINE_TOKENS
+    .filter((t) => t.upcomingUnlock?.type === 'cliff' && (t.upcomingUnlock.days ?? t.upcomingUnlock.daysRemaining) <= maxDays)
     .slice(0, 4)
     .map((t) => `/${t.slug}`);
 
@@ -50,6 +50,6 @@ describe('Home linear "See more" link', () => {
 describe('Home logged-out table footer', () => {
   it('reports only the rows the viewer can see', () => {
     renderHome();
-    expect(screen.getByText(`1 – 5 of ${mockData.tokens.length}`)).toBeInTheDocument();
+    expect(screen.getByText(`1 – 5 of ${REAL_BASELINE_TOKENS.length}`)).toBeInTheDocument();
   });
 });

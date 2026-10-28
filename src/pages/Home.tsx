@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { mockData } from '../data/mock';
+import type { RealToken } from '../types/crypto';
+import { fetchRealTokens } from '../lib/realDataService';
+import { REAL_BASELINE_TOKENS } from '../../api/tokens';
 import { formatCurrency } from '../lib/formatters';
 import { useUrlState } from '../lib/urlState';
 import { loadWatchlist } from '../lib/watchlist';
@@ -26,11 +28,44 @@ import {
   ArrowUpDownIcon,
 } from '../components/common/Icons';
 
+export const HOME_FAQ = [
+  {
+    question: 'How are token unlock dates and schedule models verified?',
+    answer: 'Unlock schedules are compiled from on-chain smart contract vesting escrow contracts, official protocol whitepapers, and verified governance releases, refreshed continuously against block timestamps.',
+  },
+  {
+    question: 'What distinguishes cliff unlocks from linear emission models?',
+    answer: 'Cliff unlocks release a discrete batch of tokens at a single timestamp, whereas linear models stream tokens continuously block-by-block or second-by-second to liquidity providers and contributors.',
+  },
+  {
+    question: 'How does supply float impact secondary market liquidity?',
+    answer: 'A low circulating float relative to fully diluted valuation frequently leads to heightened volatility when scheduled tranches unlock into circulating exchange pools.',
+  },
+  {
+    question: 'How frequently are buyback metrics indexed?',
+    answer: 'On-chain buyback and burn transactions are tracked across designated treasury and burner contract addresses with real-time verification and periodic reconciliation.',
+  },
+  {
+    question: 'What methodology determines market maker grading?',
+    answer: 'The index evaluates order book depth, average spread consistency, latency responsiveness, and 24-hour uptime metrics across leading spot and perpetual venues.',
+  },
+];
+
 // Logged-out viewers see this many table rows before the sign-in gate.
 const LOGGED_OUT_ROW_LIMIT = 5;
 
 export const Home: React.FC = () => {
   const isLoggedIn = isSignedIn();
+  const [tokens, setTokens] = useState<RealToken[]>(() => REAL_BASELINE_TOKENS as unknown as RealToken[]);
+
+  useEffect(() => {
+    fetchRealTokens().then((res) => {
+      if (res && res.length > 0) {
+        setTokens(res);
+      }
+    });
+  }, []);
+
   const [showFilters, setShowFilters] = useState(false);
   const [viewMode, setViewMode] = useState<'table' | 'calendar'>('table');
   const [cardCliffTab, setCardCliffTab] = useState<'7d' | '30d'>('7d');
@@ -66,18 +101,18 @@ export const Home: React.FC = () => {
 
   // Carousel Slides
   const carouselSlides: CarouselSlide[] = useMemo(() => {
-    const cliffTokens = mockData.tokens
+    const cliffTokens = tokens
       .filter((t) => t.upcomingUnlock?.type === 'cliff')
       .slice(0, 4);
-    const linearTokens = mockData.tokens
+    const linearTokens = tokens
       .filter((t) => t.upcomingUnlock?.type === 'linear')
       .slice(0, 4);
-    const topBuybacks = [...mockData.tokens]
-      .sort((a, b) => b.buyback.val7d - a.buyback.val7d)
+    const topBuybacks = [...tokens]
+      .sort((a, b) => (b.buyback?.val7d || 0) - (a.buyback?.val7d || 0))
       .slice(0, 4);
 
     const totalCliffVal = cliffTokens.reduce(
-      (acc, t) => acc + (t.upcomingUnlock?.value || 0),
+      (acc, t) => acc + (t.upcomingUnlock?.value || t.upcomingUnlock?.valueUSD || 0),
       0
     );
 
@@ -241,44 +276,50 @@ export const Home: React.FC = () => {
         ),
       },
     ];
-  }, []);
+  }, [tokens]);
 
   // Card grid datasets
   const cliffTokensCard = useMemo(() => {
-    return mockData.tokens
+    return tokens
       .filter(
         (t) =>
           t.upcomingUnlock?.type === 'cliff' &&
-          t.upcomingUnlock.days <= cardCliffWindowDays
+          (t.upcomingUnlock.days ?? t.upcomingUnlock.daysRemaining ?? 999) <= cardCliffWindowDays
       )
       .slice(0, 4);
-  }, [cardCliffWindowDays]);
+  }, [tokens, cardCliffWindowDays]);
 
   const linearTokensCard = useMemo(() => {
-    return mockData.tokens
+    return tokens
       .filter((t) => t.upcomingUnlock?.type === 'linear')
       .slice(0, 4);
-  }, []);
+  }, [tokens]);
 
   const topBuybacksCard = useMemo(() => {
-    return [...mockData.tokens]
-      .sort((a, b) => b.buyback.val7d - a.buyback.val7d)
+    return [...tokens]
+      .sort((a, b) => (b.buyback?.val7d || 0) - (a.buyback?.val7d || 0))
       .slice(0, 4);
-  }, []);
+  }, [tokens]);
 
   const topChangeCard = useMemo(() => {
-    return [...mockData.tokens]
+    return [...tokens]
       .sort((a, b) => b.change24h - a.change24h)
       .slice(0, 4);
-  }, []);
+  }, [tokens]);
 
   const recentlyAddedCard = useMemo(() => {
-    return mockData.tokens.slice(0, 4);
-  }, []);
+    return tokens.slice(0, 4);
+  }, [tokens]);
+
+  const trendingTokens = useMemo(() => {
+    return [...tokens]
+      .sort((a, b) => Math.abs(b.change24h) - Math.abs(a.change24h))
+      .slice(0, 10);
+  }, [tokens]);
 
   // Filtered and sorted table data
   const filteredTokens = useMemo(() => {
-    let result = [...mockData.tokens];
+    let result = [...tokens];
 
     if (isWatchlistView) {
       if (isLoggedIn) {
@@ -295,7 +336,8 @@ export const Home: React.FC = () => {
       result = result.filter(
         (t) =>
           t.name.toLowerCase().includes(cleanQ) ||
-          t.ticker.toLowerCase().includes(cleanQ)
+          t.ticker.toLowerCase().includes(cleanQ) ||
+          t.symbol.toLowerCase().includes(cleanQ)
       );
     }
 
@@ -307,7 +349,7 @@ export const Home: React.FC = () => {
 
     if (minValue > 0) {
       result = result.filter(
-        (t) => (t.upcomingUnlock?.value || 0) >= minValue
+        (t) => (t.upcomingUnlock?.value || t.upcomingUnlock?.valueUSD || 0) >= minValue
       );
     }
 
@@ -316,11 +358,11 @@ export const Home: React.FC = () => {
       let aVal = 0;
       let bVal = 0;
       if (sortKey === 'upcomingValue') {
-        aVal = a.upcomingUnlock?.value || 0;
-        bVal = b.upcomingUnlock?.value || 0;
+        aVal = a.upcomingUnlock?.value || a.upcomingUnlock?.valueUSD || 0;
+        bVal = b.upcomingUnlock?.value || b.upcomingUnlock?.valueUSD || 0;
       } else if (sortKey === 'next7d') {
-        aVal = a.next7dEmission.value;
-        bVal = b.next7dEmission.value;
+        aVal = a.next7dEmission?.value || 0;
+        bVal = b.next7dEmission?.value || 0;
       } else if (sortKey === 'price') {
         aVal = a.price;
         bVal = b.price;
@@ -328,8 +370,8 @@ export const Home: React.FC = () => {
         aVal = a.marketCap;
         bVal = b.marketCap;
       } else if (sortKey === 'releasedPercent') {
-        aVal = a.releasedPercent;
-        bVal = b.releasedPercent;
+        aVal = a.releasedPercent ?? (a.totalSupply ? (a.circulatingSupply / a.totalSupply) * 100 : 100);
+        bVal = b.releasedPercent ?? (b.totalSupply ? (b.circulatingSupply / b.totalSupply) * 100 : 100);
       }
 
       if (sortDirection === 'asc') return aVal - bVal;
@@ -337,7 +379,7 @@ export const Home: React.FC = () => {
     });
 
     return result;
-  }, [q, isWatchlistView, isLoggedIn, unlockType, minValue, sortKey, sortDirection]);
+  }, [tokens, q, isWatchlistView, isLoggedIn, unlockType, minValue, sortKey, sortDirection]);
 
   // Pagination calculation
   const totalItems = filteredTokens.length;
@@ -389,10 +431,10 @@ export const Home: React.FC = () => {
     t.price,
     t.change24h,
     t.marketCap,
-    t.releasedPercent,
-    t.upcomingUnlock?.value || 0,
+    (t.releasedPercent ?? (t.totalSupply ? (t.circulatingSupply / t.totalSupply) * 100 : 100)).toFixed(1),
+    t.upcomingUnlock?.value || t.upcomingUnlock?.valueUSD || 0,
     t.upcomingUnlock?.type || 'None',
-    t.next7dEmission.value,
+    t.next7dEmission?.value || 0,
   ]);
 
   return (
@@ -989,14 +1031,18 @@ export const Home: React.FC = () => {
                         </td>
                         <td className="num tabular-nums">{formatCurrency(t.marketCap, true)}</td>
                         <td className="num tabular-nums">
-                          <span className="badge badge-tag">{t.releasedPercent.toFixed(1)}%</span>
+                          <span className="badge badge-tag">
+                            {(t.releasedPercent ?? (t.totalSupply ? (t.circulatingSupply / t.totalSupply) * 100 : 100)).toFixed(1)}%
+                          </span>
                         </td>
                         <td className="num tabular-nums">
                           {t.upcomingUnlock ? (
                             <div>
-                              <div style={{ fontWeight: 600 }}>{formatCurrency(t.upcomingUnlock.value)}</div>
+                              <div style={{ fontWeight: 600 }}>
+                                {formatCurrency(t.upcomingUnlock.value || t.upcomingUnlock.valueUSD || 0)}
+                              </div>
                               <div className="text-muted" style={{ fontSize: 11 }}>
-                                {t.upcomingUnlock.percent}% ({t.upcomingUnlock.countdown})
+                                {t.upcomingUnlock.percent || t.upcomingUnlock.percentOfCirculating || 0}% ({t.upcomingUnlock.countdown || `${t.upcomingUnlock.days || t.upcomingUnlock.daysRemaining}d`})
                               </div>
                             </div>
                           ) : (
@@ -1005,9 +1051,11 @@ export const Home: React.FC = () => {
                         </td>
                         <td className="num tabular-nums">
                           <div>
-                            <div style={{ fontWeight: 600 }}>{formatCurrency(t.next7dEmission.value)}</div>
+                            <div style={{ fontWeight: 600 }}>
+                              {formatCurrency(t.next7dEmission?.value || 0)}
+                            </div>
                             <div className="text-muted" style={{ fontSize: 11 }}>
-                              {t.next7dEmission.percent}%
+                              {t.next7dEmission?.percent || 0}%
                             </div>
                           </div>
                         </td>
@@ -1051,7 +1099,7 @@ export const Home: React.FC = () => {
             paddingBottom: 8,
           }}
         >
-          {mockData.trendingTokens.map((t) => (
+          {trendingTokens.map((t) => (
             <Link
               key={t.slug}
               to={`/${t.slug}`}
@@ -1095,7 +1143,7 @@ export const Home: React.FC = () => {
             Last updated: October 2026
           </span>
         </div>
-        <Accordion items={mockData.homeFaq} />
+        <Accordion items={HOME_FAQ} />
       </div>
     </div>
   );
