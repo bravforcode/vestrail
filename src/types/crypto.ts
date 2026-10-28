@@ -96,6 +96,13 @@ export interface RealToken {
   faq?: Array<{ question: string; answer: string }>;
   announcedDate?: string;
   raiseAmount?: number;
+  releasedSupply?: number;
+  adjustedMarketCap?: number;
+  floatPercent?: number;
+  releasedPercent?: number;
+  burnAmount?: number;
+  dynamicSupply?: boolean;
+  version?: string;
 }
 
 export interface RealProtocolBuyback {
