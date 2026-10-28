@@ -2,7 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Alerts } from '../pages/Alerts';
-import { mockData } from '../data/mock';
+import { REAL_ALERTS_SEED } from '../lib/alerts';
+import { REAL_BASELINE_TOKENS } from '../../api/tokens';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -20,9 +21,9 @@ describe('alerts persistence', () => {
     // Open create alert form
     fireEvent.click(screen.getByRole('button', { name: /create alert/i }));
 
-    // Select a token not already in alertsSeed
-    const targetToken = mockData.tokens.find(
-      (t) => !mockData.alertsSeed.some((a) => a.tokenSlug === t.slug)
+    // Select a token not already in REAL_ALERTS_SEED (e.g. BTC)
+    const targetToken = REAL_BASELINE_TOKENS.find(
+      (t) => !REAL_ALERTS_SEED.some((a) => a.tokenSlug === t.slug)
     )!;
     const select = screen.getAllByRole('combobox')[0];
     fireEvent.change(select, { target: { value: targetToken.slug } });
@@ -58,7 +59,7 @@ describe('alerts persistence', () => {
     ).not.toThrow();
 
     // Seed alert token ticker should be present
-    expect(screen.getByText(mockData.alertsSeed[0].tokenTicker)).toBeInTheDocument();
+    expect(screen.getByText(REAL_ALERTS_SEED[0].tokenTicker)).toBeInTheDocument();
   });
 
   it('shows status message when storage write fails', () => {
