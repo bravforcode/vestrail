@@ -838,7 +838,7 @@ export const TokenDetail: React.FC = () => {
               </p>
             </div>
             <div className="h1 tabular-nums" style={{ color: 'var(--accent-bright)' }}>
-              {token.upcomingUnlock ? formatCurrency(token.upcomingUnlock.value) : '$14.2M'}
+              {token.upcomingUnlock ? formatCurrency(token.upcomingUnlock.value || (token.upcomingUnlock as any).valueUSD || 0) : '$14.2M'}
             </div>
           </div>
 
@@ -883,8 +883,8 @@ export const TokenDetail: React.FC = () => {
                 {filteredEvents.map((ev) => (
                   <tr key={ev.id}>
                     <td className="tabular-nums" style={{ fontWeight: 600 }}>{ev.date}</td>
-                    <td className="num tabular-nums">{formatCurrency(ev.value)}</td>
-                    <td className="num tabular-nums">{ev.percent.toFixed(2)}%</td>
+                    <td className="num tabular-nums">{formatCurrency(ev.value || ev.valueUSD || 0)}</td>
+                    <td className="num tabular-nums">{(ev.percent || ev.percentOfCirculating || 0).toFixed(2)}%</td>
                     <td>{ev.allocation}</td>
                     <td style={{ textAlign: 'center' }}>
                       <Badge variant={ev.type === 'cliff' ? 'cliff' : 'linear'}>

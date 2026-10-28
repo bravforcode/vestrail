@@ -213,25 +213,29 @@ export const CompareEmission: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {selectedTokens.map((t) => (
-              <tr key={t.slug}>
-                <td>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <LetterAvatar ticker={t.ticker} color={t.avatarColor} size="sm" />
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{t.name}</div>
-                      <span className="badge badge-tag" style={{ fontSize: 10 }}>{t.ticker}</span>
+            {selectedTokens.map((t) => {
+              const releasedSupply = t.releasedSupply ?? t.circulatingSupply;
+              const releasedPercent = t.releasedPercent ?? (t.totalSupply > 0 ? (releasedSupply / t.totalSupply) * 100 : 100);
+              return (
+                <tr key={t.slug}>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <LetterAvatar ticker={t.ticker} color={t.avatarColor} size="sm" />
+                      <div>
+                        <div style={{ fontWeight: 600 }}>{t.name}</div>
+                        <span className="badge badge-tag" style={{ fontSize: 10 }}>{t.ticker}</span>
+                      </div>
                     </div>
-                  </div>
-                </td>
-                <td className="num tabular-nums">{formatNumber(t.totalSupply, true)}</td>
-                <td className="num tabular-nums">{formatNumber(t.releasedSupply, true)}</td>
-                <td className="num tabular-nums">{t.releasedPercent.toFixed(1)}%</td>
-                <td className="num tabular-nums" style={{ fontWeight: 600, color: 'var(--accent-bright)' }}>
-                  {formatNumber(t.releasedSupply * 1.05, true)}
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="num tabular-nums">{formatNumber(t.totalSupply, true)}</td>
+                  <td className="num tabular-nums">{formatNumber(releasedSupply, true)}</td>
+                  <td className="num tabular-nums">{releasedPercent.toFixed(1)}%</td>
+                  <td className="num tabular-nums" style={{ fontWeight: 600, color: 'var(--accent-bright)' }}>
+                    {formatNumber(releasedSupply * 1.05, true)}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

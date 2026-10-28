@@ -243,8 +243,8 @@ export const Home: React.FC = () => {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: 13 }}>{t.name}</div>
                     <div className="text-muted tabular-nums" style={{ fontSize: 12 }}>
-                      {formatCurrency(t.buyback.val7d)} · {t.buyback.change7d >= 0 ? '+' : ''}
-                      {t.buyback.change7d}%
+                      {formatCurrency(t.buyback?.val7d ?? 0)} · {(t.buyback?.change7d ?? 0) >= 0 ? '+' : ''}
+                      {t.buyback?.change7d ?? 0}%
                     </div>
                   </div>
                 </Link>
@@ -594,14 +594,14 @@ export const Home: React.FC = () => {
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div className="price tabular-nums" style={{ fontSize: 13, fontWeight: 600 }}>
-                    {formatCurrency(t.buyback.val7d)}
+                    {formatCurrency(t.buyback?.val7d ?? 0)}
                   </div>
                   <div
-                    className={`percent tabular-nums ${t.buyback.change7d >= 0 ? 'text-positive' : 'text-negative'}`}
+                    className={`percent tabular-nums ${(t.buyback?.change7d ?? 0) >= 0 ? 'text-positive' : 'text-negative'}`}
                     style={{ fontSize: 11 }}
                   >
-                    {t.buyback.change7d >= 0 ? '+' : ''}
-                    {t.buyback.change7d}%
+                    {(t.buyback?.change7d ?? 0) >= 0 ? '+' : ''}
+                    {t.buyback?.change7d ?? 0}%
                   </div>
                 </div>
               </Link>
@@ -894,7 +894,7 @@ export const Home: React.FC = () => {
               ))}
               {Array.from({ length: 30 }).map((_, i) => {
                 const dayNum = i + 1;
-                const eventsOnDay = mockData.tokens.filter(
+                const eventsOnDay = tokens.filter(
                   (t) => t.upcomingUnlock && t.upcomingUnlock.date.endsWith(`-${String(dayNum).padStart(2, '0')}`)
                 );
                 return (

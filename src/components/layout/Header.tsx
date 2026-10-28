@@ -3,12 +3,28 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { LogoMark, SearchIcon } from '../common/Icons';
 import { LetterAvatar } from '../common/LetterAvatar';
 import { MockBadge } from './MockBadge';
-import { searchTokens, TokenData } from '../../data/mock';
+import type { RealToken } from '../../types/crypto';
+import { fetchRealTokens } from '../../lib/realDataService';
+import { REAL_BASELINE_TOKENS } from '../../../api/tokens';
 import { endSession, isSignedIn } from '../../lib/session';
 
 export const Header: React.FC = () => {
+  const [tokens, setTokens] = useState<RealToken[]>(() => REAL_BASELINE_TOKENS as unknown as RealToken[]);
+
+  useEffect(() => {
+    let active = true;
+    fetchRealTokens().then((data) => {
+      if (active && data && data.length > 0) {
+        setTokens(data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<TokenData[]>([]);
+  const [searchResults, setSearchResults] = useState<RealToken[]>([]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -33,7 +49,15 @@ export const Header: React.FC = () => {
     const q = e.target.value;
     setSearchQuery(q);
     if (q.trim().length > 0) {
-      const results = searchTokens(q).slice(0, 8);
+      const clean = q.trim().toLowerCase();
+      const results = tokens
+        .filter(
+          (t) =>
+            t.name.toLowerCase().includes(clean) ||
+            t.ticker.toLowerCase().includes(clean) ||
+            t.symbol.toLowerCase().includes(clean)
+        )
+        .slice(0, 8);
       setSearchResults(results);
       setIsSearchOpen(true);
     } else {
@@ -71,7 +95,7 @@ export const Header: React.FC = () => {
           <input
             type="search"
             className="header-search-input"
-            placeholder="Search any token (e.g. Aetheris)..."
+            placeholder="Search any token (e.g. Solana, Arbitrum)..."
             value={searchQuery}
             onChange={handleSearchChange}
             onFocus={() => {

@@ -137,13 +137,13 @@ describe('Route Navigation', () => {
     expect(screen.getByRole('heading', { name: /sign in to vestrail/i })).toBeInTheDocument();
   });
 
-  it('renders Token Detail Overview for a valid token slug like "/aetheris"', () => {
+  it('renders Token Detail Overview for a valid token slug like "/solana"', () => {
     render(
-      <MemoryRouter initialEntries={['/aetheris']}>
+      <MemoryRouter initialEntries={['/solana']}>
         <App />
       </MemoryRouter>
     );
-    expect(screen.getByRole('heading', { name: 'Aetheris' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Solana' })).toBeInTheDocument();
   });
 
   it('renders "Token not found" for an unknown token slug', () => {
