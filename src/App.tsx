@@ -10,6 +10,7 @@ import { isSignedIn } from './lib/session';
 
 // Pages
 import { Home } from './pages/Home';
+import { StockScreener } from './pages/StockScreener';
 import { EmissionScreener } from './pages/EmissionScreener';
 import { CryptoMarketEmission } from './pages/CryptoMarketEmission';
 import { CompareEmission } from './pages/CompareEmission';
@@ -47,6 +48,7 @@ export const App: React.FC = () => {
 
           <Route element={<RequireAuth />}>
             <Route path="/" element={<Home />} />
+            <Route path="/stock/screener" element={<StockScreener />} />
             <Route path="/emission/screener" element={<EmissionScreener />} />
             <Route path="/emission/crypto-market" element={<CryptoMarketEmission />} />
             <Route path="/emission/compare" element={<CompareEmission />} />

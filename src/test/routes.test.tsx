@@ -34,6 +34,15 @@ describe('Route Navigation', () => {
     expect(screen.getByRole('heading', { name: /token unlocks/i })).toBeInTheDocument();
   });
 
+  it('renders Stock Screener on "/stock/screener"', () => {
+    render(
+      <MemoryRouter initialEntries={['/stock/screener']}>
+        <App />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('heading', { name: /high-probability monthly swing trades/i })).toBeInTheDocument();
+  });
+
   it('renders Emission Screener on "/emission/screener"', () => {
     render(
       <MemoryRouter initialEntries={['/emission/screener']}>

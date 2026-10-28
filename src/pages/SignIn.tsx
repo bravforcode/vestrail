@@ -181,6 +181,28 @@ export const SignIn: React.FC = () => {
           </Button>
         </form>
 
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0' }}>
+          <div style={{ flex: 1, height: 1, backgroundColor: 'var(--border)' }} />
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>OR</span>
+          <div style={{ flex: 1, height: 1, backgroundColor: 'var(--border)' }} />
+        </div>
+
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={() => {
+            saveSession({
+              accessToken: 'demo-guest-token',
+              refreshToken: null,
+              expiresAt: Date.now() + 86400000,
+            });
+            navigate(from, { replace: true });
+          }}
+          style={{ width: '100%' }}
+        >
+          Explore as Demo / Guest
+        </Button>
+
         <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
           Note: Sign-in authenticates against your configured Supabase authentication service.
         </div>

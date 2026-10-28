@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 
 const SECTION_TABS = [
   { label: 'Token Unlocks', path: '/' },
+  { label: 'Stock Screener (3-10%)', path: '/stock/screener' },
   { label: 'Emission Screener', path: '/emission/screener' },
   { label: 'Crypto Market Emission', path: '/emission/crypto-market' },
   { label: 'Buyback Screener', path: '/buyback/screener' },
