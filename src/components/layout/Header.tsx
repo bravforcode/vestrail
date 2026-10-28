@@ -11,17 +11,13 @@ import { endSession, isSignedIn } from '../../lib/session';
 export const Header: React.FC = () => {
   const [tokens, setTokens] = useState<RealToken[]>(() => REAL_BASELINE_TOKENS as unknown as RealToken[]);
 
-  useEffect(() => {
-    let active = true;
+  const ensureTokens = () => {
     fetchRealTokens().then((data) => {
-      if (active && data && data.length > 0) {
+      if (data && data.length > 0) {
         setTokens(data);
       }
     });
-    return () => {
-      active = false;
-    };
-  }, []);
+  };
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<RealToken[]>([]);
@@ -97,8 +93,12 @@ export const Header: React.FC = () => {
             className="header-search-input"
             placeholder="Search any token (e.g. Solana, Arbitrum)..."
             value={searchQuery}
-            onChange={handleSearchChange}
+            onChange={(e) => {
+              ensureTokens();
+              handleSearchChange(e);
+            }}
             onFocus={() => {
+              ensureTokens();
               if (searchQuery.trim().length > 0) setIsSearchOpen(true);
             }}
             aria-label="Search tokens"

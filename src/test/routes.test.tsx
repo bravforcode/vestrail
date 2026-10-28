@@ -34,13 +34,13 @@ describe('Route Navigation', () => {
     expect(screen.getByRole('heading', { name: /token unlocks/i })).toBeInTheDocument();
   });
 
-  it('renders Stock Screener on "/stock/screener"', () => {
+  it('renders Stock Screener on "/stock/screener"', async () => {
     render(
       <MemoryRouter initialEntries={['/stock/screener']}>
         <App />
       </MemoryRouter>
     );
-    expect(screen.getByRole('heading', { name: /high-probability monthly swing trades/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /high-probability monthly swing trades/i })).toBeInTheDocument();
   });
 
   it('renders Emission Screener on "/emission/screener"', () => {
@@ -137,13 +137,13 @@ describe('Route Navigation', () => {
     expect(screen.getByRole('heading', { name: /sign in to vestrail/i })).toBeInTheDocument();
   });
 
-  it('renders Token Detail Overview for a valid token slug like "/solana"', () => {
+  it('renders Token Detail Overview for a valid token slug like "/solana"', async () => {
     render(
       <MemoryRouter initialEntries={['/solana']}>
         <App />
       </MemoryRouter>
     );
-    expect(screen.getByRole('heading', { name: 'Solana' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Solana' })).toBeInTheDocument();
   });
 
   it('renders "Token not found" for an unknown token slug', () => {

@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 describe('TokenDetail Page with Real Tokens', () => {
-  it('renders real Solana token details properly', () => {
+  it('renders real Solana token details properly', async () => {
     render(
       <MemoryRouter initialEntries={['/solana']}>
         <Routes>
@@ -17,13 +17,13 @@ describe('TokenDetail Page with Real Tokens', () => {
       </MemoryRouter>
     );
 
+    expect(await screen.findByText(/Fundamentals/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Solana/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/SOL/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Fundamentals/i)).toBeInTheDocument();
     expect(screen.getByText(/Released Supply/i)).toBeInTheDocument();
   });
 
-  it('renders real Arbitrum token details properly', () => {
+  it('renders real Arbitrum token details properly', async () => {
     render(
       <MemoryRouter initialEntries={['/arbitrum']}>
         <Routes>
@@ -32,6 +32,21 @@ describe('TokenDetail Page with Real Tokens', () => {
       </MemoryRouter>
     );
 
+    expect(await screen.findByText(/Fundamentals/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Arbitrum/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/ARB/i).length).toBeGreaterThan(0);
+  });
+
+  it('renders token details when navigated by ticker symbol (e.g. /arb or /SOL)', async () => {
+    render(
+      <MemoryRouter initialEntries={['/arb']}>
+        <Routes>
+          <Route path="/:token/*" element={<TokenDetail />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/Fundamentals/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Arbitrum/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/ARB/i).length).toBeGreaterThan(0);
   });

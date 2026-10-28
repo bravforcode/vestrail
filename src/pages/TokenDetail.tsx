@@ -49,10 +49,22 @@ export const TokenDetail: React.FC = () => {
   const token = useMemo(() => {
     if (!tokenSlug) return undefined;
     const clean = tokenSlug.toLowerCase();
-    if (liveToken && (liveToken.slug.toLowerCase() === clean || liveToken.id.toLowerCase() === clean)) {
+    if (
+      liveToken &&
+      (liveToken.slug.toLowerCase() === clean ||
+        liveToken.id.toLowerCase() === clean ||
+        liveToken.symbol.toLowerCase() === clean ||
+        liveToken.ticker.toLowerCase() === clean)
+    ) {
       return liveToken;
     }
-    return tokens.find((t) => t.slug.toLowerCase() === clean || t.id.toLowerCase() === clean);
+    return tokens.find(
+      (t) =>
+        t.slug.toLowerCase() === clean ||
+        t.id.toLowerCase() === clean ||
+        t.symbol.toLowerCase() === clean ||
+        t.ticker.toLowerCase() === clean
+    );
   }, [tokenSlug, liveToken, tokens]);
 
   const [isWatched, setIsWatched] = useState(() =>
